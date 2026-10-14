@@ -1,0 +1,117 @@
+# LiveEQ Academy – lokales Lern-MVP
+
+Eine eigenständig lauffähige, **deutschsprachige** Webseite für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.
+
+## Starten (Windows und macOS)
+
+1. Entpacke die ZIP und öffne den Ordner `LiveEQ-Academy` in Visual Studio Code.
+2. Öffne das integrierte Terminal in diesem Ordner (Terminal → Neues Terminal).
+3. Starte einen lokalen HTTP-Server (Python 3 erforderlich):
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+   Auf Windows ggf. stattdessen `py -m http.server 8000` verwenden.
+4. Öffne **http://localhost:8000** im Browser (Chrome, Firefox, Edge oder Safari).
+5. Stoppe den Server später im Terminal mit `Ctrl+C`.
+
+Alternativ kannst du in VS Code die Extension **Live Server** verwenden und damit `index.html` öffnen. **Nicht per Doppelklick (`file://`) starten**, da die Speicherung und Browser-Sicherheitsfunktionen dann uneinheitlich funktionieren können.
+
+Es sind **keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Internetverbindung nötig**.
+
+## Inhalt
+
+| Seite | Funktion |
+|---|---|
+| `index.html` | Dashboard mit echtem Lernstand und Einsteigernavigation |
+| `lessons.html` | 12 Lernmodule, 2 Wissensfragen pro Lektion, lokaler Abschlussstatus |
+| `eq-lab.html` | Eine selbst gewählte Audiodatei dekodieren, abspielen, 4 vollparametrische Bell-Filter, HPF, Frequenzgang, Analyzer, A/B und Bypass |
+| `ear-training.html` | Referenz-/EQ-Hörvergleich mit 3 Schwierigkeitsstufen und Frequenztreffer-Statistik |
+| `mixer.html` | Bis zu 12 selbst geladene, gemeinsam startende Audio-Stems; Gain-Fader, Pan, 3-Band-Kanal-EQ, Mute, Solo, Master. Demo mit 6 synthetisch erzeugten Spuren |
+| `resources.html` | Fachbibliothek mit gekennzeichneten externen Bildungsquellen und lokalem Glossar |
+| `progress.html` | Lernstand anzeigen, im Browser speichern, JSON exportieren/importieren und bei Bedarf löschen |
+
+### Datenschutz und Speicherung
+
+- Kein Netzwerk-Upload: Eigene Audiofiles werden ausschließlich im Browser dekodiert und im RAM gehalten. Ein Neuladen entfernt sie.
+- Nur Lernstände (Lektionen und Treffer des Hörtrainings, getrennt nach Schwierigkeitsgrad) stehen im `localStorage` des Browsers (Schlüssel `liveeq-academy-v1`).
+- Exportiere deinen Fortschritt unter **Fortschritt → Fortschritt exportieren**, bevor du Browserdaten löschst oder den Browser wechselst.
+- Bibliotheken, Logos, Schriften und Bilder werden **nicht von externen CDNs** geladen.
+- Zum Import nur Dateien aus vertrauenswürdigen Quellen verwenden.
+
+### Audio-Hinweise
+
+- Regle **systemseitige Lautstärke und Kopfhörer vor Beginn herunter**. Diese Anwendung kann Pegelsprünge nicht zuverlässig auf allen Ausgabegeräten verhindern.
+- EQ Lab: 4 × `BiquadFilterNode(peaking)` mit individuell einstellbarer Frequenz/Gain/Q und ein vorgeschalteter Hochpass. A/B speichert zwei Reglerzustände nur während dieser Seitensitzung.
+- Mixer: `lowshelf` 120 Hz, `peaking` 1 kHz Q=1 und `highshelf` 6,5 kHz pro Kanal; Master-Kompressor schützt **nicht garantiert** vor hohen Lautstärken und ersetzt keinen echten Limiter.
+- Die Mixer-Wiedergabe startet alle Spuren mit einem gemeinsamen Audio-Zeitstempel. **Für echte Multitracks müssen alle exportierten Stem-Dateien denselben zeitlichen Ursprung haben**. Verschiedene Stereo-Songs sind keine Stems.
+- Nicht jedes Browser-/Betriebssystem-Paar unterstützt jedes Format. WAV und MP3 sind empfohlen. Große Dateien können RAM stark beanspruchen.
+- Die Demo ist eine bewusst einfache synthetische Lernsequenz, **kein professionell produziertes Multitrack-Recording**.
+
+## Test-Checkliste
+
+1. Auf allen Seiten Navigation + mobile Ansicht prüfen.
+2. Bei den Lektionen zwei Antworten richtig geben; in **Fortschritt** abgeschlossenen Kurs prüfen, dann Browser neu laden.
+3. Wissensfragen erneut lösen: der Abschluss darf nicht doppelt gezählt werden.
+4. **EQ Lab**: WAV/MP3 hochladen, Abspielen, Frequenz und Gain ändern, Bypass vergleichen, Preset A/B prüfen, Pause/Seek/Stop verwenden.
+5. **Ear Training**: Original/Verändert anhören, Antwort geben, Statistik unter **Fortschritt** kontrollieren.
+6. **Mixer**: Demo laden, Start, Mute/Solo, Pan und Fader hörbar prüfen; danach eigene synchron exportierte WAV-Spuren laden.
+7. Fortschritt als JSON exportieren und wieder importieren. Zurücksetzen nur bestätigen, wenn gewünscht.
+8. DevTools-Konsole auf Laufzeitfehler prüfen. Unterschiedliche Browser-Audioformate separat testen.
+
+## Grenzen dieser Version / Roadmap
+
+**Funktioniert als MVP:** Audio-EQ mit Browser-Verarbeitung, Übungen, Quiz, lokaler Fortschritt, Multitrack-Stems, Demo, responsive UI.
+
+**Noch nicht implementiert:** echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
+
+**Empfohlene nächste Schritte:**
+1. Hörübungen mit rechtssicher lizenzierten professionellen Multitrack-Aufnahmen und Blind-A/B mit Pegelangleichung erweitern.
+2. Mehrere unabhängige Aufgabentypen mit wiederholter Kompetenzmessung und Fehleranalyse einführen (nicht nur Trefferquoten).
+3. Mixer um Pre/Post-Aux, Routing, Channel-Processing, Kompressor, Gate und Monitor-/FOH-Busse ergänzen.
+4. Echte Live-Event-Szenarien entwickeln (Club, Kirche, Konzert, Festival), jeweils mit begründetem Feedback.
+5. Strukturierte E-Book-Lernbibliothek aus eigenem oder korrekt lizenziertem Inhalt aufbauen.
+6. Automated Browser-/Audiotests, Messung von Peak-/LUFS-Werten und optional Audio-Dateipersistenz mit IndexedDB ergänzen.
+
+## Technologie
+
+Vanilla HTML/CSS/JavaScript, Browser Web Audio API, `localStorage`; unterstützt über einen lokalen statischen HTTP-Server. Es wird **kein Angular-Projekt vorgetäuscht** – deine hochgeladenen Originaldateien enthalten keine Angular-Konfiguration. Eine spätere Migration auf Angular ist möglich, aber derzeit unnötig für diese ersten Funktionen.
+
+## Hintergrund / Änderungen
+
+- Ursprüngliche `index.html` und `index(1).html` waren inhaltlich gleich.
+- `Mixer.html` wurde zu `mixer.html` vereinheitlicht und zu einer Audioverarbeitung ausgebaut.
+- Defekte nicht vorhandene Zielseiten (`login.html`, `community.html`, `lesson-detail.html`) wurden nicht als funktionsfähige Seiten ausgegeben; stattdessen existieren jetzt funktionierende Links.
+- Externe Tailwind-CDN-, Feather- und Foto-Abhängigkeiten wurden durch eigene lokale Styles ersetzt.
+- Der frühere JavaScript-Fehler (AudioContext als lokale Variable erzeugt, später global referenziert) wurde durch eine sauber initialisierte, gekapselte Audio-Engine vermieden.
+- Die ursprünglich statische Fortschrittsanzeige wurde durch echte lokal gespeicherte Quiz- und Hörtestwerte ersetzt.
+
+**Hinweis:** Das Material ist ein didaktischer Prototyp, kein akkreditierter Live-Audio-Lehrgang und ersetzt weder betreute Praxis noch Gehörschutz-/Veranstaltungssicherheitsausbildung.
+
+## GitHub veröffentlichen
+
+Dieses Verzeichnis enthält eine `.gitignore`, die lokale Audio-Dateien und Zugangsdaten vom nächsten Git-Commit ausschließt, sowie eine einfache GitHub-Actions-Prüfung (statische Verweise und JS-Syntax; kein interaktiver Browsertest).
+
+1. Auf https://github.com/new ein **neues leeres Repository** namens `LiveEQ-Academy` anlegen. **Private** wird zunächst empfohlen, damit du vor einer Veröffentlichung alles testen kannst. Bitte **kein README, keine .gitignore und keine Lizenz** bei der Erstellung hinzufügen, da diese Dateien bereits im Projekt vorhanden sind.
+2. Falls du die *Git-fertige ZIP* heruntergeladen hast, enthält das Projekt schon ein lokales Git-Repository mit einem ersten Commit. Öffne diesen Projektordner im Terminal und verwende:
+
+   ```bash
+   git remote add origin https://github.com/DEIN-BENUTZERNAME/LiveEQ-Academy.git
+   git push -u origin main
+   ```
+
+   Ersetze `DEIN-BENUTZERNAME` durch deinen tatsächlichen GitHub-Nutzernamen. GitHub fragt gegebenenfalls nach Browseranmeldung oder einem Personal Access Token; **kein Passwort oder Token in den Chat schicken**.
+3. Falls du stattdessen die ZIP **ohne** `.git` hast, initialisiere das lokale Repository zuerst mit:
+
+   ```bash
+   git init -b main
+   git add .
+   git commit -m "Initial commit: LiveEQ Academy MVP"
+   ```
+
+4. Für spätere Änderungen: `git add .`, `git commit -m "Beschreibung"`, `git push`.
+
+**Optionaler schneller Test:** `python tests/static_check.py`. Einen Browser-Rauchtest gibt es in `tests/smoke_test.py`; er benötigt Playwright und Chromium und wird von der GitHub-Actions-Prüfung **noch nicht** ausgeführt.
+
+**Hinweis:** Es gibt in dieser ChatGPT-GitHub-Verbindung keine Möglichkeit, ein ganz neues Repository per Connector anzulegen. Sobald das leere Repository existiert und für den Connector freigegeben ist, lassen sich die Projektdateien darüber übertragen.

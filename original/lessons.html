@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundCraft Academy - Lessons</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/footer.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <custom-navbar></custom-navbar>
+    
+    <main class="container mx-auto px-4 py-20">
+        <h1 class="text-4xl font-bold mb-12 text-center bg-gradient-to-r from-purple-500 to-blue-500 bg-clip-text text-transparent">Audio Mixing Lessons</h1>
+        
+        <div class="grid md:grid-cols-3 gap-8 mb-12">
+            <!-- Filter buttons -->
+            <button class="filter-btn active bg-purple-600 text-white px-4 py-2 rounded-lg" data-filter="all">All Lessons</button>
+            <button class="filter-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-lg" data-filter="analog">Analog Mixing</button>
+            <button class="filter-btn bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-lg" data-filter="digital">Digital Mixing</button>
+        </div>
+        
+        <!-- Lessons grid -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="lessons-container">
+            <!-- Lesson cards will be dynamically inserted here -->
+        </div>
+    </main>
+
+    <custom-footer></custom-footer>
+    
+    <script>
+        feather.replace();
+        
+        // Sample lessons data
+        const lessons = [
+            {
+                id: 1,
+                title: "Analog Console Basics",
+                description: "Learn the fundamentals of working with analog mixing consoles including signal flow and channel strips.",
+                category: "analog",
+                duration: "25 min",
+                level: "Beginner",
+                image: "http://static.photos/technology/640x360/101"
+            },
+            {
+                id: 2,
+                title: "Digital Workstation Setup",
+                description: "Configure your digital audio workstation for optimal mixing workflow and performance.",
+                category: "digital",
+                duration: "35 min",
+                level: "Beginner",
+                image: "http://static.photos/technology/640x360/102"
+            },
+            {
+                id: 3,
+                title: "EQ Techniques",
+                description: "Master equalization techniques for both analog and digital mixing environments.",
+                category: "both",
+                duration: "45 min",
+                level: "Intermediate",
+                image: "http://static.photos/technology/640x360/103"
+            },
+            {
+                id: 4,
+                title: "Compression Fundamentals",
+                description: "Understand compression and dynamics processing in your mixes.",
+                category: "both",
+                duration: "40 min",
+                level: "Intermediate",
+                image: "http://static.photos/technology/640x360/104"
+            },
+            {
+                id: 5,
+                title: "Advanced Analog Routing",
+                description: "Explore advanced signal routing techniques for large format analog consoles.",
+                category: "analog",
+                duration: "50 min",
+                level: "Advanced",
+                image: "http://static.photos/technology/640x360/105"
+            },
+            {
+                id: 6,
+                title: "Automation in DAWs",
+                description: "Learn how to use automation effectively in digital audio workstations.",
+                category: "digital",
+                duration: "30 min",
+                level: "Intermediate",
+                image: "http://static.photos/technology/640x360/106"
+            }
+        ];
+
+        // Render lessons
+        const container = document.getElementById('lessons-container');
+        
+        function renderLessons(filter = 'all') {
+            container.innerHTML = '';
+            
+            const filteredLessons = filter === 'all' 
+                ? lessons 
+                : lessons.filter(lesson => lesson.category === filter || lesson.category === 'both');
+            
+            filteredLessons.forEach(lesson => {
+                const lessonCard = document.createElement('div');
+                lessonCard.className = 'bg-gray-800 rounded-xl overflow-hidden hover:bg-gray-700 transition-all';
+                lessonCard.innerHTML = `
+                    <img src="${lesson.image}" alt="${lesson.title}" class="w-full h-48 object-cover">
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-xl font-semibold">${lesson.title}</h3>
+                            <span class="text-xs bg-${lesson.category === 'analog' ? 'purple' : 'blue'}-500/20 text-${lesson.category === 'analog' ? 'purple' : 'blue'}-400 px-2 py-1 rounded">${lesson.category === 'both' ? 'Both' : lesson.category}</span>
+                        </div>
+                        <p class="text-gray-400 mb-4">${lesson.description}</p>
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>${lesson.duration}</span>
+                            <span>${lesson.level}</span>
+                        </div>
+                        <a href="lesson-detail.html?id=${lesson.id}" class="mt-4 inline-block w-full text-center bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors">Start Lesson</a>
+                    </div>
+                `;
+                container.appendChild(lessonCard);
+            });
+        }
+
+        // Initial render
+        renderLessons();
+
+        // Filter functionality
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'bg-purple-600', 'text-white'));
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.add('bg-gray-800', 'text-gray-300'));
+                
+                this.classList.add('active', 'bg-purple-600', 'text-white');
+                this.classList.remove('bg-gray-800', 'text-gray-300');
+                
+                renderLessons(this.dataset.filter);
+            });
+        });
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>

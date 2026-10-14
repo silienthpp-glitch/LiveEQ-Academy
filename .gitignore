@@ -1,0 +1,31 @@
+# Lokale Entwicklungsumgebung
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Eigene Audio-Dateien nicht versehentlich veröffentlichen
+*.wav
+*.wave
+*.mp3
+*.flac
+*.aiff
+*.aif
+*.ogg
+*.m4a
+*.aac
+
+# Zugangsdaten / Konfiguration / Logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Generierte Dateien
+node_modules/
+dist/
+build/
+coverage/

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundCraft Academy - Virtual Mixer</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/footer.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <custom-navbar></custom-navbar>
+    
+    <main class="container mx-auto px-4 py-12">
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Mixer Console -->
+            <div class="lg:w-3/4">
+                <h1 class="text-3xl font-bold mb-6 bg-gradient-to-r from-purple-500 to-blue-500 bg-clip-text text-transparent">Virtual Mixing Console</h1>
+                
+                <div class="bg-gray-800 rounded-xl p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Channel Strips</h2>
+                        <button id="reset-mixer" class="text-sm bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded">Reset All</button>
+                    </div>
+                    
+                    <div class="overflow-x-auto pb-4">
+                        <div class="flex space-x-4 min-w-max" id="channel-strips">
+                            <!-- Channel strips will be generated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-6">
+                    <h2 class="text-xl font-semibold mb-4">Master Section</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h3 class="text-sm font-medium mb-2 text-gray-400">Master Fader</h3>
+                            <div class="flex items-center justify-center h-40">
+                                <input type="range" id="master-fader" min="-60" max="10" value="0" step="0.5" 
+                                    class="h-32 w-8 -rotate-90 appearance-none bg-gray-600 rounded-lg outline-none" 
+                                    style="background-image: linear-gradient(to top, #8b5cf6, #8b5cf6); background-size: 100% 0%; background-repeat: no-repeat;">
+                            </div>
+                            <div class="text-center mt-2 text-sm" id="master-fader-value">0 dB</div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h3 class="text-sm font-medium mb-2 text-gray-400">Master EQ</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Low</label>
+                                    <input type="range" min="-12" max="12" value="0" step="0.5" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Mid</label>
+                                    <input type="range" min="-12" max="12" value="0" step="0.5" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">High</label>
+                                    <input type="range" min="-12" max="12" value="0" step="0.5" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h3 class="text-sm font-medium mb-2 text-gray-400">Effects</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Reverb</label>
+                                    <input type="range" min="0" max="100" value="0" step="1" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Delay</label>
+                                    <input type="range" min="0" max="100" value="0" step="1" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Compression</label>
+                                    <input type="range" min="0" max="100" value="0" step="1" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tutorial Panel -->
+            <div class="lg:w-1/4">
+                <div class="bg-gray-800 rounded-xl p-6 sticky top-4">
+                    <h2 class="text-xl font-semibold mb-4">Mixer Tutorial</h2>
+                    <div class="space-y-4">
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h3 class="font-medium mb-2">Current Exercise</h3>
+                            <p class="text-sm text-gray-300 mb-3">Balance the drum channels to create a cohesive drum mix.</p>
+                            <div class="flex justify-between text-xs text-gray-400">
+                                <span>Progress: 25%</span>
+                                <span>2/8 steps</span>
+                            </div>
+                            <div class="w-full bg-gray-600 rounded-full h-1.5 mt-2">
+                                <div class="bg-purple-500 h-1.5 rounded-full" style="width: 25%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h3 class="font-medium mb-2">Instructions</h3>
+                            <ol class="list-decimal list-inside text-sm space-y-2 text-gray-300">
+                                <li>Set the kick drum level to -3dB</li>
+                                <li>Adjust the snare to sit just above the kick</li>
+                                <li>Balance the overheads to capture cymbals</li>
+                                <li>Use EQ to clean up low-end on toms</li>
+                            </ol>
+                        </div>
+                        
+                        <button class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg flex items-center justify-center gap-2">
+                            <i data-feather="check-circle"></i>
+                            Submit Mix
+                        </button>
+                        
+                        <button class="w-full border border-purple-500 text-purple-400 hover:bg-purple-900/30 py-2 rounded-lg flex items-center justify-center gap-2">
+                            <i data-feather="help-circle"></i>
+                            Get Hint
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <custom-footer></custom-footer>
+    
+    <script>
+        feather.replace();
+        
+        // Generate channel strips
+        const channelStrips = document.getElementById('channel-strips');
+        const channelNames = ['Kick', 'Snare', 'Hi-Hat', 'Tom 1', 'Tom 2', 'Overhead L', 'Overhead R', 'Bass', 'Guitar', 'Vocals'];
+        
+        channelNames.forEach((name, index) => {
+            const strip = document.createElement('div');
+            strip.className = 'bg-gray-700 rounded-lg p-4 w-20 flex-shrink-0';
+            strip.innerHTML = `
+                <div class="text-center text-xs font-medium mb-2 truncate">${name}</div>
+                <div class="flex flex-col items-center h-64">
+                    <!-- Mute/Solo -->
+                    <div class="flex space-x-1 mb-4">
+                        <button class="w-6 h-6 rounded bg-gray-600 hover:bg-red-500 flex items-center justify-center text-xs" data-channel="${index}" data-action="mute">
+                            <i data-feather="mic-off" class="w-3 h-3"></i>
+                        </button>
+                        <button class="w-6 h-6 rounded bg-gray-600 hover:bg-yellow-500 flex items-center justify-center text-xs" data-channel="${index}" data-action="solo">
+                            <i data-feather="headphones" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Fader -->
+                    <div class="relative flex-grow w-8 flex items-center justify-center">
+                        <input type="range" min="-60" max="10" value="${index === 0 ? -3 : -12}" step="0.5" 
+                            class="h-40 w-8 -rotate-90 appearance-none bg-gray-600 rounded-lg outline-none channel-fader" 
+                            data-channel="${index}"
+                            style="background-image: linear-gradient(to top, #8b5cf6, #8b5cf6); background-size: 100% ${(index === 0 ? 55 : 35)}%; background-repeat: no-repeat;">
+                    </div>
+                    
+                    <!-- Fader value -->
+                    <div class="text-xs mt-2 channel-fader-value" data-channel="${index}">${index === 0 ? '-3' : '-12'} dB</div>
+                    
+                    <!-- EQ Controls -->
+                    <div class="mt-4 w-full">
+                        <div class="flex justify-between text-[8px] text-gray-400 mb-1">
+                            <span>L</span>
+                            <span>M</span>
+                            <span>H</span>
+                        </div>
+                        <div class="flex space-x-1">
+                            <input type="range" min="-12" max="12" value="0" step="0.5" class="w-4 h-8 -rotate-90 appearance-none bg-gray-600 rounded-lg outline-none" style="background-image: linear-gradient(to top, #8b5cf6, #8b5cf6); background-size: 100% 50%; background-repeat: no-repeat;">
+                            <input type="range" min="-12" max="12" value="0" step="0.5" class="w-4 h-8 -rotate-90 appearance-none bg-gray-600 rounded-lg outline-none" style="background-image: linear-gradient(to top, #8b5cf6, #8b5cf6); background-size: 100% 50%; background-repeat: no-repeat;">
+                            <input type="range" min="-12" max="12" value="0" step="0.5" class="w-4 h-8 -rotate-90 appearance-none bg-gray-600 rounded-lg outline-none" style="background-image: linear-gradient(to top, #8b5cf6, #8b5cf6); background-size: 100% 50%; background-repeat: no-repeat;">
+                        </div>
+                    </div>
+                </div>
+            `;
+            channelStrips.appendChild(strip);
+        });
+        
+        // Update fader backgrounds
+        document.querySelectorAll('.channel-fader').forEach(fader => {
+            fader.addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                const percent = ((value + 60) / 70) * 100;
+                this.style.backgroundSize = `100% ${percent}%`;
+                
+                // Update fader value display
+                document.querySelector(`.channel-fader-value[data-channel="${this.dataset.channel}"]`).textContent = `${value} dB`;
+            });
+        });
+        
+        // Master fader
+        const masterFader = document.getElementById('master-fader');
+        masterFader.addEventListener('input', function() {
+            const value = parseFloat(this.value);
+            const percent = ((value + 60) / 70) * 100;
+            this.style.backgroundSize = `100% ${percent}%`;
+            document.getElementById('master-fader-value').textContent = `${value} dB`;
+        });
+        
+        // Reset mixer
+        document.getElementById('reset-mixer').addEventListener('click', function() {
+            document.querySelectorAll('.channel-fader').forEach((fader, index) => {
+                fader.value = index === 0 ? -3 : -12;
+                const percent = index === 0 ? 55 : 35;
+                fader.style.backgroundSize = `100% ${percent}%`;
+                document.querySelector(`.channel-fader-value[data-channel="${fader.dataset.channel}"]`).textContent = `${index === 0 ? '-3' : '-12'} dB`;
+            });
+            
+            masterFader.value = 0;
+            masterFader.style.backgroundSize = '100% 85.7%';
+            document.getElementById('master-fader-value').textContent = '0 dB';
+        });
+        
+        // Initialize tooltips for buttons
+        document.querySelectorAll('[data-action="mute"]').forEach(btn => {
+            btn.setAttribute('data-tooltip', 'Mute Channel');
+        });
+        
+        document.querySelectorAll('[data-action="solo"]').forEach(btn => {
+            btn.setAttribute('data-tooltip', 'Solo Channel');
+        });
+        
+        feather.replace();
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
