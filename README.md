@@ -1,6 +1,26 @@
-# LiveEQ Academy – lokales Lern-MVP
+# LiveEQ Academy – Web & Desktop (0.2.0-beta.1)
 
-Eine eigenständig lauffähige, **deutschsprachige** Webseite für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.
+Eine lokal nutzbare, **deutschsprachige** Web- und Desktop-Anwendung für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.
+
+## Neuer Desktop-Client
+
+Die Web-Version und die Desktop-Hülle teilen sich die gleiche Audio- und Lern-Engine. **Der Desktop-Quellcode ist vorbereitet, aber ein installierbares Programm ist in dieser ZIP noch nicht gebaut.** Für Entwickler genügen `npm install` und `npm start`; die fertigen OS-Installer werden über `npm run dist:win`, `npm run dist:mac`, `npm run dist:linux` oder über **GitHub Actions → Desktop Installationspakete (Beta)** erstellt. Die Anwendung benötigt dann keinen HTTP-Server.
+
+**[DESKTOP-ANLEITUNG.md](DESKTOP-ANLEITUNG.md)** erklärt Installation, Builds, gespeicherte Daten und Fehlerbehebung auch für Nichtentwickler. **[RELEASE-REPORT.md](RELEASE-REPORT.md)** dokumentiert abgeschlossene Prüfungen sowie offen gebliebene Browser-/Installer-Tests. Lizenzstatus: **[LICENSE-NOTE.md](LICENSE-NOTE.md)**.
+
+### Kurzstart Desktop (Entwickler)
+
+```bash
+npm install
+npm start
+```
+
+### Prüfungen ohne zusätzliche Node-Pakete
+
+```bash
+python tests/static_check.py
+node --test tests/*.test.cjs
+```
 
 ## Starten (Windows und macOS)
 
@@ -18,7 +38,7 @@ Eine eigenständig lauffähige, **deutschsprachige** Webseite für die Grundlage
 
 Alternativ kannst du in VS Code die Extension **Live Server** verwenden und damit `index.html` öffnen. **Nicht per Doppelklick (`file://`) starten**, da die Speicherung und Browser-Sicherheitsfunktionen dann uneinheitlich funktionieren können.
 
-Es sind **keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Internetverbindung nötig**.
+Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Internetverbindung nötig. Der **Desktop-Entwicklungsmodus** benötigt zunächst Electron-Abhängigkeiten über npm; fertig verteilte Installer benötigen das später nicht.
 
 ## Inhalt
 
@@ -46,7 +66,7 @@ Es sind **keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Int
 - EQ Lab: 4 × `BiquadFilterNode(peaking)` mit individuell einstellbarer Frequenz/Gain/Q und ein vorgeschalteter Hochpass. A/B speichert zwei Reglerzustände nur während dieser Seitensitzung.
 - Mixer: `lowshelf` 120 Hz, `peaking` 1 kHz Q=1 und `highshelf` 6,5 kHz pro Kanal; Master-Kompressor schützt **nicht garantiert** vor hohen Lautstärken und ersetzt keinen echten Limiter.
 - Die Mixer-Wiedergabe startet alle Spuren mit einem gemeinsamen Audio-Zeitstempel. **Für echte Multitracks müssen alle exportierten Stem-Dateien denselben zeitlichen Ursprung haben**. Verschiedene Stereo-Songs sind keine Stems.
-- Nicht jedes Browser-/Betriebssystem-Paar unterstützt jedes Format. WAV und MP3 sind empfohlen. Große Dateien können RAM stark beanspruchen.
+- Nicht jedes Browser-/Betriebssystem-Paar unterstützt jedes Format. WAV und MP3 sind empfohlen. Große Dateien können RAM stark beanspruchen. Im EQ-Lab sind maximal 110 MB Datei und 350 MB dekodierte Audiodaten erlaubt; im Mixer maximal 12 Spuren mit 60 MB je Datei, 180 MB zusammen, 320 MB dekodierter Speicher und 10 Minuten pro Spur.
 - Die Demo ist eine bewusst einfache synthetische Lernsequenz, **kein professionell produziertes Multitrack-Recording**.
 
 ## Test-Checkliste
@@ -64,7 +84,7 @@ Es sind **keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Int
 
 **Funktioniert als MVP:** Audio-EQ mit Browser-Verarbeitung, Übungen, Quiz, lokaler Fortschritt, Multitrack-Stems, Demo, responsive UI.
 
-**Noch nicht implementiert:** echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
+**Noch nicht implementiert:** echte Audio-/OS-Installationstests, ein signierter Desktop-Release, echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
 
 **Empfohlene nächste Schritte:**
 1. Hörübungen mit rechtssicher lizenzierten professionellen Multitrack-Aufnahmen und Blind-A/B mit Pegelangleichung erweitern.
@@ -76,7 +96,7 @@ Es sind **keine zusätzlichen Pakete, kein npm, kein Cloud-Account und keine Int
 
 ## Technologie
 
-Vanilla HTML/CSS/JavaScript, Browser Web Audio API, `localStorage`; unterstützt über einen lokalen statischen HTTP-Server. Es wird **kein Angular-Projekt vorgetäuscht** – deine hochgeladenen Originaldateien enthalten keine Angular-Konfiguration. Eine spätere Migration auf Angular ist möglich, aber derzeit unnötig für diese ersten Funktionen.
+Vanilla HTML/CSS/JavaScript, Browser Web Audio API, `localStorage`; Web-Version über einen lokalen statischen HTTP-Server, Desktop-Hülle mit Electron und lokalem sicheren Protokoll. Es wird **kein Angular-Projekt vorgetäuscht** – deine hochgeladenen Originaldateien enthalten keine Angular-Konfiguration. Eine spätere Migration auf Angular ist möglich, aber derzeit unnötig für diese ersten Funktionen.
 
 ## Hintergrund / Änderungen
 

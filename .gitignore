@@ -29,3 +29,18 @@ node_modules/
 dist/
 build/
 coverage/
+# Electron / Betriebssystem-Pakete
+release/
+*.dmg
+*.AppImage
+*.exe
+*.blockmap
+*.snap
+*.deb
+*.rpm
+*.zip
+*.7z
+.DS_Store
+
+# Installer-Icons werden als Quellassets benötigt
+!build/
