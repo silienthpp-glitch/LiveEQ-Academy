@@ -1,3 +1,15 @@
+## 0.3.1-beta.1 – Audio-Loop und zuverlässigerer Transport (14.10.2026)
+
+- Loop-Schalter mit deutlich sichtbarem Zustand im EQ Lab und Mixer; getrennt im `localStorage` gespeichert.
+- Native AudioBufferSource-Wiederholung für einzelne Songs und für Mehrspur-Sessions mit exakt gleich langen Stems (synchron auf gemeinsamem Audiotakt).
+- Ungleich lange Stems: vollständigen Mix am Session-Ende erneut starten, statt kürzere Spuren unkontrolliert unabhängig zu loopen; **ein hörbarer Übergang bleibt möglich**.
+- Pausieren/Fortsetzen, Stop, Umschalten des Loop-Modus während laufender Wiedergabe und Positionsanzeige verbessert.
+- Fehlerhafte vorzeitige Stop-Prüfung im visuellen Animationsloop entfernt: natürliches Audio-`onended` steuert das Ende.
+- Veraltete Demo-Imports überschreiben keinen neueren Dateiimport mehr.
+- Tastaturkurzbefehle außerhalb von Formularen: Leertaste für Play/Pause, L für Loop.
+- 10 zusätzliche automatisierte Tests (insgesamt 32) für Loop-/Pause-/Stop-/Trackwechsel-/Persistenz-/Race-Condition-Zustände.
+- **Nicht als fertig getestet:** Echte Browser-Audio-End-to-End-Tests durch Sperre nicht möglich, noch keine installierten und getesteten Desktop-Installer.
+
 # LiveEQ Academy – Änderungen
 
 ## 0.3.0-beta.1 – Stabilisierung und Session-Presets (14.10.2026)

@@ -22,7 +22,7 @@ function audioSamplePeak(node) {
 }
 
 class AudioLab {
-  constructor(){this.ctx=null;this.buffer=null;this.src=null;this.startTime=0;this.offset=0;this.playing=false;this.bypass=false;this.volume=.22;this.muted=false;this.loadToken=0;this.playRequest=0;this.starting=false;this.onStop=()=>{};this.defs=[{f:100,g:0,q:1,type:'peaking'},{f:350,g:0,q:1,type:'peaking'},{f:2500,g:0,q:1,type:'peaking'},{f:9000,g:0,q:1,type:'peaking'}];this.hpf=35;this.lpf=12000;this.lpfEnabled=false;this.filters=[];}
+  constructor(){this.ctx=null;this.buffer=null;this.src=null;this.startTime=0;this.offset=0;this.playing=false;this.loop=false;this.bypass=false;this.volume=.22;this.muted=false;this.loadToken=0;this.playRequest=0;this.starting=false;this.onStop=()=>{};this.defs=[{f:100,g:0,q:1,type:'peaking'},{f:350,g:0,q:1,type:'peaking'},{f:2500,g:0,q:1,type:'peaking'},{f:9000,g:0,q:1,type:'peaking'}];this.hpf=35;this.lpf=12000;this.lpfEnabled=false;this.filters=[];}
   async init(){
     if(!this.ctx){
       this.ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -56,7 +56,7 @@ class AudioLab {
       await this.init();
       if(request!==this.playRequest||this.playing||!this.buffer)return;
       if(this.offset>=this.buffer.duration-.005)this.offset=0;
-      const src=this.ctx.createBufferSource();src.buffer=this.buffer;src.connect(this.input);
+      const src=this.ctx.createBufferSource();src.buffer=this.buffer;src.loop=this.loop;src.connect(this.input);
       this.src=src;this.startTime=this.ctx.currentTime;this.playing=true;
       src.onended=()=>{try{src.disconnect();}catch(e){}if(this.src===src){this.src=null;if(this.playing){this.playing=false;this.offset=0;this.onStop();}}};
       src.start(0,this.offset);
@@ -65,14 +65,25 @@ class AudioLab {
   pause(){
     ++this.playRequest;
     if(!this.playing)return;
-    this.offset=Math.min(this.buffer.duration,this.offset+this.ctx.currentTime-this.startTime);
+    this.offset=this.position;
     this.playing=false;const current=this.src;this.src=null;
     if(current){current.onended=null;try{current.stop();}catch(e){}current.disconnect();}
+  }
+  setLoop(enabled){
+    const next=Boolean(enabled);
+    if(this.loop===next)return;
+    // On exit from a native buffer loop, continue from the current cycle's offset.
+    const position=this.position;
+    this.loop=next;
+    if(this.playing&&this.src){
+      if(!next){this.offset=position;this.startTime=this.ctx.currentTime;}
+      this.src.loop=next;
+    }
   }
   stop(){this.pause();this.offset=0;this.onStop();}
   seek(seconds){const was=this.playing;this.pause();this.offset=audioClamp(seconds,0,this.buffer?.duration||0);if(was)this.play().catch(console.error);}
   getPeak(){return audioSamplePeak(this.analyser);}
-  get position(){if(!this.buffer)return 0;return this.playing?Math.min(this.buffer.duration,this.offset+this.ctx.currentTime-this.startTime):this.offset;}
+  get position(){if(!this.buffer)return 0;if(!this.playing)return this.offset;const elapsed=Math.max(0,this.ctx.currentTime-this.startTime);const absolute=this.offset+elapsed;return this.loop?absolute%this.buffer.duration:Math.min(this.buffer.duration,absolute);}
   getResponse(){const result=new Float32Array(240).fill(1);if(!this.ctx||this.bypass)return result;const hz=new Float32Array(240),mag=new Float32Array(240),phase=new Float32Array(240);for(let i=0;i<240;i++)hz[i]=audioLogHz(i/239);for(const node of [this.hpfNode,...this.filters,...(this.lpfEnabled?[this.lpfNode]:[])]){node.getFrequencyResponse(hz,mag,phase);for(let i=0;i<240;i++)result[i]*=mag[i];}return result;}
 }
 class EarPlayer{
@@ -90,7 +101,7 @@ class EarPlayer{
   stop(){const old=this.current,nodes=this.chain;this.current=null;this.chain=[];if(old){try{old.stop();}catch(e){}}nodes.forEach(node=>node.disconnect());}
 }
 class MultiTrackMixer{
-  constructor(){this.ctx=null;this.tracks=[];this.masterDb=-12;this.muted=false;this.importToken=0;this.playRequest=0;this.starting=false;this.playing=false;this.offset=0;this.startTime=0;this.onStop=()=>{};}
+  constructor(){this.ctx=null;this.tracks=[];this.masterDb=-12;this.muted=false;this.importToken=0;this.playRequest=0;this.starting=false;this.playing=false;this.loop=false;this.offset=0;this.startTime=0;this.onStop=()=>{};}
   async init(){if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.limiter=this.ctx.createDynamicsCompressor();this.limiter.threshold.value=-9;this.limiter.knee.value=1;this.limiter.ratio.value=12;this.limiter.attack.value=.003;this.limiter.release.value=.12;this.masterMeter=this.ctx.createAnalyser();this.masterMeter.fftSize=2048;this.master.connect(this.limiter);this.limiter.connect(this.masterMeter);this.masterMeter.connect(this.ctx.destination);}await this.ctx.resume();this.master.gain.setTargetAtTime(this.muted?0:audioDecibelsToGain(this.masterDb),this.ctx.currentTime,.01);}
   newTrack(name,buffer){const input=this.ctx.createGain(),low=this.ctx.createBiquadFilter(),mid=this.ctx.createBiquadFilter(),high=this.ctx.createBiquadFilter(),pan=this.ctx.createStereoPanner(),gain=this.ctx.createGain(),analyser=this.ctx.createAnalyser();low.type='lowshelf';low.frequency.value=120;mid.type='peaking';mid.frequency.value=1000;mid.Q.value=1;high.type='highshelf';high.frequency.value=6500;analyser.fftSize=256;input.connect(low);low.connect(mid);mid.connect(high);high.connect(pan);pan.connect(gain);gain.connect(analyser);analyser.connect(this.master);return {name,buffer,input,low,mid,high,pan,gain,analyser,db:-6,panValue:0,eq:[0,0,0],mute:false,solo:false,src:null};}
   async setFiles(files){
@@ -114,6 +125,24 @@ class MultiTrackMixer{
   }
   replace(items){this.stop();this.tracks.forEach(t=>{[t.input,t.low,t.mid,t.high,t.pan,t.gain,t.analyser].forEach(n=>n.disconnect());});this.tracks=items.map(({name,buffer})=>this.newTrack(name,buffer));this.offset=0;this.sync();}
   duration(){return this.tracks.reduce((max,t)=>Math.max(max,t.buffer.duration),0);}
+  // Native AudioBuffer looping stays in sample sync when all exported stems have
+  // the same length. Different lengths repeat as a complete session instead.
+  seamlessLoop(){
+    if(!this.tracks.length)return false;
+    const samples=this.tracks[0].buffer.length;
+    return this.tracks.every(t=>t.buffer.length===samples && t.buffer.duration===this.tracks[0].buffer.duration);
+  }
+  setLoop(enabled){
+    const next=Boolean(enabled);
+    if(this.loop===next)return;
+    const position=this.position;
+    const seamless=this.seamlessLoop();
+    this.loop=next;
+    if(this.playing){
+      if(!next && seamless){this.offset=position;this.startTime=this.ctx.currentTime;}
+      for(const t of this.tracks){if(t.src)t.src.loop=next&&seamless;}
+    }
+  }
   sync(){if(!this.ctx)return;let anySolo=this.tracks.some(t=>t.solo);this.tracks.forEach(t=>{t.gain.gain.setTargetAtTime(t.mute||(anySolo&&!t.solo)?0:audioDecibelsToGain(t.db),this.ctx.currentTime,.015);t.pan.pan.setTargetAtTime(t.panValue,this.ctx.currentTime,.015);[t.low,t.mid,t.high].forEach((n,i)=>n.gain.setTargetAtTime(t.eq[i],this.ctx.currentTime,.015));});this.master.gain.setTargetAtTime(this.muted?0:audioDecibelsToGain(this.masterDb),this.ctx.currentTime,.015);}
   async play(){
     if(!this.tracks.length)throw Error('Bitte zuerst Demo oder eigene Audiospuren laden.');
@@ -128,13 +157,18 @@ class MultiTrackMixer{
       for(const t of this.tracks){
         const offset=Math.min(this.offset,t.buffer.duration);
         if(offset>=t.buffer.duration){t.src=null;continue;}
-        const src=this.ctx.createBufferSource();src.buffer=t.buffer;src.connect(t.input);t.src=src;
+        const src=this.ctx.createBufferSource();src.buffer=t.buffer;src.loop=this.loop&&this.seamlessLoop();src.connect(t.input);t.src=src;
         src.onended=()=>{
           try{src.disconnect();}catch(e){}
           if(t.src===src){
             t.src=null;
             if(this.playing&&this.tracks.every(x=>!x.src)){
-              this.playing=false;this.offset=0;this.onStop();
+              this.playing=false;this.offset=0;
+              if(this.loop){
+                // Fallback for stems of different duration: repeat the whole
+                // timeline without independently looping short stems.
+                this.play().catch(()=>{this.playing=false;this.onStop();});
+              }else this.onStop();
             }
           }
         };
@@ -145,16 +179,16 @@ class MultiTrackMixer{
   pause(){
     ++this.playRequest;
     if(!this.playing)return;
-    this.offset=audioClamp(this.offset+Math.max(0,this.ctx.currentTime-this.startTime),0,this.duration());
+    this.offset=this.position;
     this.playing=false;
     this.tracks.forEach(t=>{const src=t.src;t.src=null;if(src){src.onended=null;try{src.stop();}catch(e){}src.disconnect();}});
   }
   stop(){this.pause();this.offset=0;this.onStop();}
   seek(s){const active=this.playing;this.pause();this.offset=audioClamp(s,0,this.duration());if(active)this.play().catch(console.error);}
   getPeak(){return audioSamplePeak(this.masterMeter);}
-  get position(){return this.playing?Math.min(this.duration(),this.offset+Math.max(0,this.ctx.currentTime-this.startTime)):this.offset;}
-  async demo(){++this.importToken;await this.init();const sampleRate=this.ctx.sampleRate,seconds=8,length=Math.round(seconds*sampleRate);const names=['Kick','Snare','Hi-Hat','Bass','Keys','Melody'];const buffers=names.map(()=>this.ctx.createBuffer(1,length,sampleRate));const audio=buffers.map(b=>b.getChannelData(0));let seed=1611;const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1};const notes=[110,110,146.83,110,98,98,130.81,146.83];for(let i=0;i<length;i++){const time=i/sampleRate,beat=time*2,beatIndex=Math.floor(beat),beatPhase=beat-beatIndex;const step=Math.floor(time*4),half=time*4-step;const kickEnv=Math.exp(-beatPhase*24);if(beatIndex%4===0||beatIndex%4===2)audio[0][i]=.65*kickEnv*Math.sin(2*Math.PI*(65*time+18*beatPhase*beatPhase));if(beatIndex%4===1||beatIndex%4===3)audio[1][i]=.28*Math.exp(-beatPhase*23)*noise();audio[2][i]=.07*Math.exp(-half*32)*noise();let bassFreq=notes[Math.floor(time)%notes.length];audio[3][i]=.27*Math.exp(-beatPhase*3)*Math.sin(2*Math.PI*bassFreq*time);let chordTime=Math.floor(time/2);const chord=[220,261.63,329.63].map(h=>h*(chordTime%2===0?1:Math.pow(2,-2/12)));audio[4][i]=.06*chord.reduce((sum,h)=>sum+Math.sin(2*Math.PI*h*time),0);const melodyFreq=[440,493.88,523.25,587.33,659.25,587.33,493.88,440][Math.floor(time*2)%8];audio[5][i]=.09*Math.exp(-beatPhase*6)*Math.sin(2*Math.PI*melodyFreq*time);}
-    this.replace(names.map((name,i)=>({name,buffer:buffers[i]})));}
+  get position(){if(!this.playing)return this.offset;const duration=this.duration();const elapsed=Math.max(0,this.ctx.currentTime-this.startTime);const position=this.offset+elapsed;return this.loop&&this.seamlessLoop()&&duration>0?position%duration:Math.min(duration,position);}
+  async demo(){const token=++this.importToken;this.stop();await this.init();if(token!==this.importToken)return;const sampleRate=this.ctx.sampleRate,seconds=8,length=Math.round(seconds*sampleRate);const names=['Kick','Snare','Hi-Hat','Bass','Keys','Melody'];const buffers=names.map(()=>this.ctx.createBuffer(1,length,sampleRate));const audio=buffers.map(b=>b.getChannelData(0));let seed=1611;const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1};const notes=[110,110,146.83,110,98,98,130.81,146.83];for(let i=0;i<length;i++){const time=i/sampleRate,beat=time*2,beatIndex=Math.floor(beat),beatPhase=beat-beatIndex;const step=Math.floor(time*4),half=time*4-step;const kickEnv=Math.exp(-beatPhase*24);if(beatIndex%4===0||beatIndex%4===2)audio[0][i]=.65*kickEnv*Math.sin(2*Math.PI*(65*time+18*beatPhase*beatPhase));if(beatIndex%4===1||beatIndex%4===3)audio[1][i]=.28*Math.exp(-beatPhase*23)*noise();audio[2][i]=.07*Math.exp(-half*32)*noise();let bassFreq=notes[Math.floor(time)%notes.length];audio[3][i]=.27*Math.exp(-beatPhase*3)*Math.sin(2*Math.PI*bassFreq*time);let chordTime=Math.floor(time/2);const chord=[220,261.63,329.63].map(h=>h*(chordTime%2===0?1:Math.pow(2,-2/12)));audio[4][i]=.06*chord.reduce((sum,h)=>sum+Math.sin(2*Math.PI*h*time),0);const melodyFreq=[440,493.88,523.25,587.33,659.25,587.33,493.88,440][Math.floor(time*2)%8];audio[5][i]=.09*Math.exp(-beatPhase*6)*Math.sin(2*Math.PI*melodyFreq*time);}
+    if(token===this.importToken)this.replace(names.map((name,i)=>({name,buffer:buffers[i]})));}
   levels(){return this.tracks.map(t=>{if(!this.playing)return 0;const values=new Uint8Array(t.analyser.frequencyBinCount);t.analyser.getByteTimeDomainData(values);let squared=0;for(let i=0;i<values.length;i++)squared+=((values[i]-128)/128)**2;return Math.min(100,Math.sqrt(squared/values.length)*230);});}
 }
 window.LiveEQAudio={AudioLab,EarPlayer,MultiTrackMixer,audioDbToGain:audioDecibelsToGain,audioLogHz,audioHzToFraction,audioClamp,audioSamplePeak};

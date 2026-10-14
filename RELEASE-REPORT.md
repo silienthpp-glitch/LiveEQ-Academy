@@ -1,3 +1,10 @@
+# Aktueller Release-Stand: LiveEQ Academy 0.3.1-beta.1
+
+Der neue Loop-/Wiedergabebericht steht in **[LOOP-RELEASE-REPORT.md](LOOP-RELEASE-REPORT.md)**.
+**32/32 Unit-Tests bestanden**, statische Prüfung und lokale HTTP-Auslieferung bestanden. Der Headless-Browsertest bleibt durch `ERR_BLOCKED_BY_ADMINISTRATOR` blockiert; Desktop-Installer wurden nicht auf echten Systemen installiert. Daher: **Entwickler-Beta, kein Stable-Release**.
+
+---
+
 # LiveEQ Academy – technischer Umsetzungs- und Prüfbericht
 
 **Version:** 0.3.0-beta.1

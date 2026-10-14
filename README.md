@@ -1,4 +1,4 @@
-# LiveEQ Academy – Web & Desktop (0.3.0-beta.1)
+# LiveEQ Academy – Web & Desktop (0.3.1-beta.1)
 
 Eine lokal nutzbare, **deutschsprachige** Web- und Desktop-Anwendung für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.
 
@@ -6,7 +6,11 @@ Eine lokal nutzbare, **deutschsprachige** Web- und Desktop-Anwendung für die Gr
 
 Die Web-Version und die Desktop-Hülle teilen sich die gleiche Audio- und Lern-Engine. **Der Desktop-Quellcode ist vorbereitet, aber ein installierbares Programm ist in dieser ZIP noch nicht gebaut.** Für Entwickler genügen `npm install` und `npm start`; die fertigen OS-Installer werden über `npm run dist:win`, `npm run dist:mac`, `npm run dist:linux` oder über **GitHub Actions → Desktop Installationspakete (Beta)** erstellt. Die Anwendung benötigt dann keinen HTTP-Server.
 
-**[DESKTOP-ANLEITUNG.md](DESKTOP-ANLEITUNG.md)** erklärt Installation, Builds, gespeicherte Daten und Fehlerbehebung auch für Nichtentwickler. **[RELEASE-REPORT.md](RELEASE-REPORT.md)** dokumentiert abgeschlossene Prüfungen sowie offen gebliebene Browser-/Installer-Tests. Lizenzstatus: **[LICENSE-NOTE.md](LICENSE-NOTE.md)**.
+**[DESKTOP-ANLEITUNG.md](DESKTOP-ANLEITUNG.md)** erklärt Installation, Builds, gespeicherte Daten und Fehlerbehebung auch für Nichtentwickler. **[LOOP-RELEASE-REPORT.md](LOOP-RELEASE-REPORT.md)** beschreibt die neuen Loop-Tests. **[RELEASE-REPORT.md](RELEASE-REPORT.md)** dokumentiert abgeschlossene Prüfungen sowie offen gebliebene Browser-/Installer-Tests. Lizenzstatus: **[LICENSE-NOTE.md](LICENSE-NOTE.md)**.
+
+### Hochladen auf GitHub
+
+Siehe **[GITHUB-HOCHLADEN.md](GITHUB-HOCHLADEN.md)**.
 
 ### Kurzstart Desktop (Entwickler)
 
@@ -46,9 +50,9 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 |---|---|
 | `index.html` | Dashboard mit echtem Lernstand und Einsteigernavigation |
 | `lessons.html` | 12 Lernmodule, 2 Wissensfragen pro Lektion, lokaler Abschlussstatus |
-| `eq-lab.html` | Eine selbst gewählte Audiodatei dekodieren, abspielen, 4 Bänder mit Peak-/Shelf-Auswahl, HPF, optionalem LPF, Frequenzgang, Analyzer, A/B, Bypass, Sample-Peak-Anzeige und Master-Mute |
+| `eq-lab.html` | Eine selbst gewählte Audiodatei dekodieren, abspielen, optional im Loop wiederholen, 4 Bänder mit Peak-/Shelf-Auswahl, HPF, optionalem LPF, Frequenzgang, Analyzer, A/B, Bypass, Sample-Peak-Anzeige und Master-Mute |
 | `ear-training.html` | Referenz-/EQ-Hörvergleich mit 3 Schwierigkeitsstufen und Frequenztreffer-Statistik |
-| `mixer.html` | Bis zu 12 selbst geladene, gemeinsam startende Audio-Stems; Gain-Fader, Pan, 3-Band-Kanal-EQ, Mute, Solo, Master, Sample-Peak-Anzeige und Master-Mute. Demo mit 6 synthetisch erzeugten Spuren |
+| `mixer.html` | Bis zu 12 selbst geladene, gemeinsam startende Audio-Stems, bei aktivierter Loop-Funktion als Session wiederholt; Gain-Fader, Pan, 3-Band-Kanal-EQ, Mute, Solo, Master, Sample-Peak-Anzeige und Master-Mute. Demo mit 6 synthetisch erzeugten Spuren |
 | `resources.html` | Fachbibliothek mit gekennzeichneten externen Bildungsquellen und lokalem Glossar |
 | `progress.html` | Lernstand anzeigen, im Browser speichern, JSON exportieren/importieren und bei Bedarf löschen |
 
@@ -59,6 +63,15 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 - Exportiere deinen Fortschritt unter **Fortschritt → Fortschritt exportieren**, bevor du Browserdaten löschst oder den Browser wechselst.
 - Bibliotheken, Logos, Schriften und Bilder werden **nicht von externen CDNs** geladen.
 - Zum Import nur Dateien aus vertrauenswürdigen Quellen verwenden.
+
+### Neue Loop- und Transportsteuerung (0.3.1-beta.1)
+
+- Im **EQ Lab** nach dem Import den Button **↻ Loop: AUS** anklicken, um den Song fortlaufend zu wiederholen (**↻ Loop: AN**). Die Wiederholung nutzt `AudioBufferSourceNode.loop`, wenn das Format dekodiert werden konnte.
+- Im **Mixer** auf **↻ Loop: AUS** klicken, um die gesamte Session erneut abzuspielen. Bei gleich langen Stems geschieht dies über synchrone native Buffer-Loops. Bei unterschiedlich langen Stems wird am Ende die vollständige Session von vorne gestartet; **an der Übergangsstelle kann eine kleine Pause hörbar sein**. Für saubere Loops bitte alle Stems mit exakt demselben Start- und Endpunkt exportieren.
+- **Play/Pause** hält die aktuelle Position, **Stop** setzt die Wiedergabe auf 0 zurück, der **Zeitschieber** ermöglicht einen Sprung innerhalb der Datei/Session. Beim Trackwechsel stoppen die bisherigen Quellen.
+- Die Loop-Einstellungen für EQ Lab und Mixer sind voneinander unabhängig und werden lokal gespeichert (`liveeq-loop-v1-eq`, `liveeq-loop-v1-mixer`). Nicht die Musikdateien.
+- Auf der EQ-/Mixer-Seite funktioniert **Leertaste** für Play/Pause und **L** zum Umschalten des Loops, solange kein Eingabefeld, Schieberegler oder Button fokussiert ist. Das vermeidet Konflikte bei der Tastaturbedienung der Regler.
+- Wenn ein Track von alleine endet und Loop AUS ist, wechselt der Play-Button zurück und die Zeitleiste beginnt beim nächsten Start von vorne.
 
 ### Audio-Hinweise
 
@@ -74,17 +87,17 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 1. Auf allen Seiten Navigation + mobile Ansicht prüfen.
 2. Bei den Lektionen zwei Antworten richtig geben; in **Fortschritt** abgeschlossenen Kurs prüfen, dann Browser neu laden.
 3. Wissensfragen erneut lösen: der Abschluss darf nicht doppelt gezählt werden.
-4. **EQ Lab**: WAV/MP3 hochladen, Abspielen, Frequenz und Gain ändern, Bypass vergleichen, Preset A/B prüfen, Pause/Seek/Stop verwenden.
+4. **EQ Lab**: WAV/MP3 hochladen, Abspielen, Frequenz und Gain ändern, Bypass vergleichen, Preset A/B prüfen; Loop während des Abspielens an/aus, Pause/Resume, Seek, Stop und neuen Dateiimport kontrollieren.
 5. **Ear Training**: Original/Verändert anhören, Antwort geben, Statistik unter **Fortschritt** kontrollieren.
-6. **Mixer**: Demo laden, Start, Mute/Solo, Pan und Fader hörbar prüfen; danach eigene synchron exportierte WAV-Spuren laden.
-7. Fortschritt als JSON exportieren und wieder importieren. Zurücksetzen nur bestätigen, wenn gewünscht.
+6. **Mixer**: Demo laden, Start, Mute/Solo, Pan und Fader hörbar prüfen, Loop an/aus und Trackwechsel testen; danach eigene synchron exportierte WAV-Spuren laden (gleiche Länge für nahtlosen Loop).
+7. EQ-/Mixer-Loop aktivieren, App schließen/neustarten, prüfen ob die Loop-Schalter ihren Status behalten. Fortschritt als JSON exportieren und wieder importieren. Zurücksetzen nur bestätigen, wenn gewünscht.
 8. DevTools-Konsole auf Laufzeitfehler prüfen. Unterschiedliche Browser-Audioformate separat testen.
 
 ## Grenzen dieser Version / Roadmap
 
 **Funktioniert als MVP:** Audio-EQ mit Browser-Verarbeitung, Übungen, Quiz, lokaler Fortschritt, Multitrack-Stems, Demo, responsive UI.
 
-**Noch nicht implementiert / noch nicht nachgewiesen:** echte Audio-/OS-Installationstests, ein signierter Desktop-Release, echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
+**Noch nicht implementiert / noch nicht nachgewiesen:** echtes Langzeit-Playback über 30 Minuten auf Hardware, nahtlose Wiederholung bei unterschiedlich langen Stems, echte Audio-/OS-Installationstests, ein signierter Desktop-Release, echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
 
 **Empfohlene nächste Schritte:**
 1. Hörübungen mit rechtssicher lizenzierten professionellen Multitrack-Aufnahmen und Blind-A/B mit Pegelangleichung erweitern.
