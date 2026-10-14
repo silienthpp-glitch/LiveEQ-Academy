@@ -1,4 +1,4 @@
-# LiveEQ Academy – Desktop-Anleitung (Beta 0.2.0)
+# LiveEQ Academy – Desktop-Anleitung (Beta 0.3.0)
 
 ## Für Freunde, Familie und andere Nutzer ohne Programmierkenntnisse
 
