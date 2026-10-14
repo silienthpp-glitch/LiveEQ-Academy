@@ -78,3 +78,10 @@ Vor der ersten Wiedergabe Kopfhörer und Systemausgang leise stellen. EQ-Boosts 
 ## Was derzeit nicht garantiert ist
 
 Automatisierte Chromium-/Audio- und echte Installer-Tests müssen auf regulären Geräten oder CI-Runners noch erfolgreich durchlaufen. Es gibt keine Updater-Funktion, keine Cloud-Synchronisierung, kein SSL/AVB-Netzwerk-Audio, keine automatische Audio-Stem-Trennung, kein echtes Feedback-/Raummodell und keine Hardware-Mischpultsteuerung.
+
+
+## Funktionen der Version 0.3
+
+Das EQ-Labor und der Mixer können lokale Parameter-Sessions speichern, exportieren und importieren. Audio-Dateien sind absichtlich nicht in diesen Session-Dateien enthalten; lade dieselben Dateien wieder, bevor du eine Mixer-Session wiederherstellst.
+
+Die neue Sample-Peak-Anzeige und die Software-Stummschaltung sind **kein Gehörschutz**. Stelle die Systemlautstärke vor dem Start niedrig ein.

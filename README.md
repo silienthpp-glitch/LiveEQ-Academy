@@ -1,4 +1,4 @@
-# LiveEQ Academy – Web & Desktop (0.2.0-beta.1)
+# LiveEQ Academy – Web & Desktop (0.3.0-beta.1)
 
 Eine lokal nutzbare, **deutschsprachige** Web- und Desktop-Anwendung für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.
 
@@ -46,16 +46,16 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 |---|---|
 | `index.html` | Dashboard mit echtem Lernstand und Einsteigernavigation |
 | `lessons.html` | 12 Lernmodule, 2 Wissensfragen pro Lektion, lokaler Abschlussstatus |
-| `eq-lab.html` | Eine selbst gewählte Audiodatei dekodieren, abspielen, 4 vollparametrische Bell-Filter, HPF, Frequenzgang, Analyzer, A/B und Bypass |
+| `eq-lab.html` | Eine selbst gewählte Audiodatei dekodieren, abspielen, 4 Bänder mit Peak-/Shelf-Auswahl, HPF, optionalem LPF, Frequenzgang, Analyzer, A/B, Bypass, Sample-Peak-Anzeige und Master-Mute |
 | `ear-training.html` | Referenz-/EQ-Hörvergleich mit 3 Schwierigkeitsstufen und Frequenztreffer-Statistik |
-| `mixer.html` | Bis zu 12 selbst geladene, gemeinsam startende Audio-Stems; Gain-Fader, Pan, 3-Band-Kanal-EQ, Mute, Solo, Master. Demo mit 6 synthetisch erzeugten Spuren |
+| `mixer.html` | Bis zu 12 selbst geladene, gemeinsam startende Audio-Stems; Gain-Fader, Pan, 3-Band-Kanal-EQ, Mute, Solo, Master, Sample-Peak-Anzeige und Master-Mute. Demo mit 6 synthetisch erzeugten Spuren |
 | `resources.html` | Fachbibliothek mit gekennzeichneten externen Bildungsquellen und lokalem Glossar |
 | `progress.html` | Lernstand anzeigen, im Browser speichern, JSON exportieren/importieren und bei Bedarf löschen |
 
 ### Datenschutz und Speicherung
 
 - Kein Netzwerk-Upload: Eigene Audiofiles werden ausschließlich im Browser dekodiert und im RAM gehalten. Ein Neuladen entfernt sie.
-- Nur Lernstände (Lektionen und Treffer des Hörtrainings, getrennt nach Schwierigkeitsgrad) stehen im `localStorage` des Browsers (Schlüssel `liveeq-academy-v1`).
+- Lernstände (Lektionen und Treffer des Hörtrainings, getrennt nach Schwierigkeitsgrad) stehen im `localStorage` des Browsers (Schlüssel `liveeq-academy-v1`). Zusätzlich speichert `session-store.js` EQ-/Mixer-Parameter unter den Schlüsseln `liveeq-session-v1-eq` und `liveeq-session-v1-mixer`. Musik- und Stem-Dateien werden **nicht** gespeichert.
 - Exportiere deinen Fortschritt unter **Fortschritt → Fortschritt exportieren**, bevor du Browserdaten löschst oder den Browser wechselst.
 - Bibliotheken, Logos, Schriften und Bilder werden **nicht von externen CDNs** geladen.
 - Zum Import nur Dateien aus vertrauenswürdigen Quellen verwenden.
@@ -63,7 +63,7 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 ### Audio-Hinweise
 
 - Regle **systemseitige Lautstärke und Kopfhörer vor Beginn herunter**. Diese Anwendung kann Pegelsprünge nicht zuverlässig auf allen Ausgabegeräten verhindern.
-- EQ Lab: 4 × `BiquadFilterNode(peaking)` mit individuell einstellbarer Frequenz/Gain/Q und ein vorgeschalteter Hochpass. A/B speichert zwei Reglerzustände nur während dieser Seitensitzung.
+- EQ Lab: 4 × `BiquadFilterNode` als Peaking/Low-Shelf/High-Shelf mit Frequenz/Gain/Q, ein vorgeschalteter HPF und optionaler LPF. A/B speichert zwei Reglerzustände nur während dieser Seitensitzung.
 - Mixer: `lowshelf` 120 Hz, `peaking` 1 kHz Q=1 und `highshelf` 6,5 kHz pro Kanal; Master-Kompressor schützt **nicht garantiert** vor hohen Lautstärken und ersetzt keinen echten Limiter.
 - Die Mixer-Wiedergabe startet alle Spuren mit einem gemeinsamen Audio-Zeitstempel. **Für echte Multitracks müssen alle exportierten Stem-Dateien denselben zeitlichen Ursprung haben**. Verschiedene Stereo-Songs sind keine Stems.
 - Nicht jedes Browser-/Betriebssystem-Paar unterstützt jedes Format. WAV und MP3 sind empfohlen. Große Dateien können RAM stark beanspruchen. Im EQ-Lab sind maximal 110 MB Datei und 350 MB dekodierte Audiodaten erlaubt; im Mixer maximal 12 Spuren mit 60 MB je Datei, 180 MB zusammen, 320 MB dekodierter Speicher und 10 Minuten pro Spur.
@@ -84,7 +84,7 @@ Für **diesen Web-Modus** sind keine zusätzlichen Pakete, kein npm, kein Cloud-
 
 **Funktioniert als MVP:** Audio-EQ mit Browser-Verarbeitung, Übungen, Quiz, lokaler Fortschritt, Multitrack-Stems, Demo, responsive UI.
 
-**Noch nicht implementiert:** echte Audio-/OS-Installationstests, ein signierter Desktop-Release, echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
+**Noch nicht implementiert / noch nicht nachgewiesen:** echte Audio-/OS-Installationstests, ein signierter Desktop-Release, echter mehrkanaliger Bühnen-/PA-Simulator, Feedback-Ring-Out mit realitätsnaher Raumakustik, Channel-Preamp/Sends/Monitorbus, Reverb-/Delay-Algorithmen, Dynamikprozessoren pro Kanal, automatisches Musik-Source-Separation, Sample-genaue Stem-Ausrichtung nach Analyse, Projektspeichern mit Dateien, serverbasierte Synchronisierung, echte Zertifizierung, barrierefreie Audiotranskription des Hörtests.
 
 **Empfohlene nächste Schritte:**
 1. Hörübungen mit rechtssicher lizenzierten professionellen Multitrack-Aufnahmen und Blind-A/B mit Pegelangleichung erweitern.
@@ -135,3 +135,11 @@ Dieses Verzeichnis enthält eine `.gitignore`, die lokale Audio-Dateien und Zuga
 **Optionaler schneller Test:** `python tests/static_check.py`. Einen Browser-Rauchtest gibt es in `tests/smoke_test.py`; er benötigt Playwright und Chromium und wird von der GitHub-Actions-Prüfung **noch nicht** ausgeführt.
 
 **Hinweis:** Es gibt in dieser ChatGPT-GitHub-Verbindung keine Möglichkeit, ein ganz neues Repository per Connector anzulegen. Sobald das leere Repository existiert und für den Connector freigegeben ist, lassen sich die Projektdateien darüber übertragen.
+
+## Sessions und Datenschutz (ab 0.3.0)
+
+Im EQ Lab oder Mixer einen Namen eingeben und **Session speichern** drücken. Die Reglerwerte bleiben auf diesem Gerät erhalten. Mit **JSON exportieren** sicherst du deine Projekte, mit **JSON importieren** stellst du sie wieder her. Ein Musikstück oder Stem wird *nicht* in der JSON-Datei eingebettet. Wähle nach dem erneuten Start dieselbe Datei bzw. dieselben Stems in derselben Reihenfolge, bevor du die Mixer-Session lädst. Schütze deine JSON-Dateien wie andere private Dokumente.
+
+**Abhörsicherheit:** Starte bei geringer Systemlautstärke. Die neue Peak-Anzeige misst digitale Sample-Spitzen nach der Signalbearbeitung, weder kalibrierten Schalldruck noch garantierte True Peaks. Ein Klick auf **Sofort stummschalten** senkt den entsprechenden Softwareausgang auf null.
+
+**Tests:** `node --test tests/*.test.cjs`, `python tests/static_check.py`, `python tests/web_server_test.py`. Der vollständige Teststatus steht im [RELEASE-REPORT.md](RELEASE-REPORT.md); Änderungen in [CHANGELOG.md](CHANGELOG.md).

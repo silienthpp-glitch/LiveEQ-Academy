@@ -1,62 +1,65 @@
-# LiveEQ Academy – technischer Abschlussbericht (14.10.2026)
+# LiveEQ Academy – technischer Umsetzungs- und Prüfbericht
 
-**Stand: 0.2.0-beta.1 – Entwickler-Beta (lokal prüfbar, kein freigegebener Installationsrelease).**
+**Version:** 0.3.0-beta.1
+**Datum:** 14. Oktober 2026
+**Einstufung:** **Entwickler-Beta**, noch **keine** für die allgemeine Verteilung freigegebene Version.
 
-## Projekt und vorhandene Funktionen
+## 1. Geprüfter Ausgangspunkt
 
-Das Projekt basiert auf den hochgeladenen SoundCraft-Academy-Dateien (HTML/CSS/JS), nicht auf Angular. Die zwischenzeitlich entwickelte LiveEQ-Version enthielt: sieben responsive Bereiche (Dashboard, Lektionen, EQ Lab, Ear Training, Mehrspur-Mixer, Fortschritt, Fachbibliothek), zwölf Lernmodule mit je zwei Fragen, Web-Audio-basierte Tonverarbeitung, vier Bell-EQ-Bänder mit HPF/Bypass, speicherbare A/B-Sitzungszustände, Rauschsignal-Gehörtraining, bis zu zwölf Audio-Stems, synthetisches Demo, Browser-Speicherung und JSON-Import/Export.
+Es wurde **nicht neu angefangen**: Ausgangsbasis war die vom Nutzer bereitgestellte `LiveEQ-Academy-Desktop-Beta-Git.zip` mit lokalem Git-Commit `19d4429`. Darin enthalten: sieben HTML-Seiten, Audio-Engine (`AudioLab`, `EarPlayer`, `MultiTrackMixer`), zwölf Kapitel, Fortschrittsspeicherung, Electron-Protokoll samt Sicherheitsregeln, zwei Testdateien und GitHub-Actions-Workflows. Die ursprünglichen SoundCraft-Dateien sind weiterhin im Ordner `original/` enthalten.
 
-## Gefundene Probleme und Änderungen
+## 2. Implementierte Verbesserungen
 
-| Beobachtung | Lösung/Status |
-|---|---|
-| Keine Desktop-App, nur lokaler HTTP-Server | Electron-Desktop-Hülle mit eigenem `liveeq://app`-Protokoll und Sicherheitsregeln ergänzt |
-| Keine OS-Installationspakete | electron-builder-Konfiguration und manuell startbarer Multi-OS-GitHub-Actions-Workflow ergänzt; Paketbau noch nicht ausgeführt |
-| Ungültige/leere/große Audiofiles konnten unklaren Zustand hinterlassen | Dateityp, Länge und Speicherbedarf validiert; EQ-Audio nach Dekodierfehler freigegeben; UI deaktiviert Abspielen bei Fehler |
-| Mixer-Decoding erlaubte hohe RAM-Auslastung | Max. 12 Dateien, 60 MB je Datei, 180 MB gesamt, 10 Minuten je Spur und 320 MB dekodierten Speicher eingeführt |
-| Mögliche Race-Condition bei `.stop()` und `onended` | Track-Referenz vor Aufruf von `stop()` gesichert und Wiedergabequelle deterministisch freigegeben |
-| Wiedergabe nach Seek bis Dateiende konnte erneut am Ende beginnen | Play startet bei Ende wieder bei Position 0 |
-| LocalStorage-Ausfall verwirft Fortschritt unmittelbar | Memory-Fallback für die laufende Sitzung ergänzt; Warnung zum JSON-Export |
-| Netzwerk- und Pfadrisiken in Desktop-WebView | `nodeIntegration=false`, `contextIsolation=true`, `sandbox=true`, CSP, interne Whitelist, externe HTTPS-Hosts begrenzt |
-| Fehlende automatisierte Unit-Tests | Node-Test-Suite mit 13 Tests hinzugefügt |
-| Unklare Lizenz bei öffentlicher Freigabe | Lizenzhinweis ergänzt; fremde Bücher und Songs nicht eingebunden |
+| Priorität | Implementierung | Geänderte Dateien |
+|---|---|---|
+| Audio-Sicherheit | Startpegel EQ 22 %, begrenzt auf 55 %, Mixer-Master -12 dB, Soft-Kompressor am EQ-Ausgang, Sample-Peak-Anzeige, warnender Status und Mute-Schalter an beiden Oberflächen | `audio-engine.js`, `script.js`, `style.css` |
+| Audio-Stabilität | Veraltete parallele EQ-/Mixer-Imports werden verworfen; verzögerter Start kann bei Pause abgebrochen werden; Playback-Ended setzt Mixer zurück | `audio-engine.js` |
+| Audio-EQ | Vier umschaltbare Peaking-/Low-Shelf-/High-Shelf-Bänder, optionaler Tiefpass und synchronisierter Frequenzgang | `audio-engine.js`, `script.js` |
+| Projekt-Speicherung | Validierte, versionierte benannte EQ-/Mixer-Sessions in `localStorage` mit Import/Export/Löschen. Maximal 24 pro Typ, Namens- und Parameterprüfung | `session-store.js`, `script.js`, HTML-Dateien |
+| Datenschutz | Nur Einstellungen, **niemals Audio-Rohdateien**, in der JSON-Session. Mixer-Session prüft Stem-Namen und Reihenfolge beim Laden | `session-store.js`, `script.js` |
+| Desktop | Neues Modul in die lokale Electron-Protokoll-Whitelist aufgenommen; vorhandene Sandbox-/CSP-Einstellungen beibehalten | `desktop/main.js` |
+| Tests | 9 zusätzliche Unit-Tests sowie aktualisierte Browser-E2E-Szenarien für Filter-/Session-Buttons | `tests/stability.test.cjs`, `tests/smoke_test.py` |
+| Dokumentation | Version, Bedienung, Testgrenzen, Änderungsprotokoll | `README.md`, `CHANGELOG.md`, `DESKTOP-ANLEITUNG.md`, dieser Bericht |
 
-## Automatisierte Tests in dieser Umgebung
+## 3. Tatsächlich durchgeführte Prüfungen
 
-- `python tests/static_check.py` – **bestanden** (interne HTML-Verweise und JavaScript-Syntax)
-- `python tests/web_server_test.py` – **bestanden** (7 Seiten und ihre Assets über lokalen HTTP-Server erreichbar)
-- `node --test tests/*.test.cjs` – **13/13 bestanden** (Audiozustand mit Mock-AudioContext, Parametereinstellungen, Dateigrenzen, Mute/Solo, Wiedergabe, Desktop-Protokoll, Sicherheitskonfiguration, Lernstand- und Modul-Struktur)
-- Git-Sichtprüfung, Packprüfung und Sicherheits-Checks – siehe Terminal-Bericht bzw. Git-Commit
+| Prüfung | Status | Was das Ergebnis **beweist** |
+|---|---|---|
+| `node --test tests/*.test.cjs` | **22/22 erfolgreich** | Logik und Zustandsübergänge mit simulierten Web-Audio-Nodes, Speicherung und Desktop-Konfiguration entsprechen den Testfällen |
+| `python tests/static_check.py` | **Erfolgreich** | Alle internen HTML-Assets vorhanden, JS-Syntax gültig |
+| `python tests/web_server_test.py` | **Erfolgreich** | 7 HTML-Seiten, 5 JS-Dateien und CSS per lokalem HTTP-Server abrufbar |
+| `git diff --check` | **Erfolgreich** | Keine offensichtlichen Whitespace-/Patchprobleme |
+| Browser-End-to-End (`python tests/smoke_test.py`) | **Nicht ausführbar** | Chromium verweigert hier selbst den lokalen Zugriff mit `net::ERR_BLOCKED_BY_ADMINISTRATOR` |
+| Electron installieren / Installer bauen | **Nicht ausführbar** | `npm install` konnte hier nicht abgeschlossen werden; es wurden keine OS-Installer erstellt |
+| Hör- und Lautheitsprüfung mit echten Ausgabegeräten | **Nicht durchgeführt** | Keine Angaben über reale Klangqualität, Latenz oder Gehörsicherheit zulässig |
+| Windows, macOS, Linux, Mobilgeräte | **Nicht durchgeführt** | Keine bestätigte Kompatibilität oder Installation auf diesen Systemen |
 
-**Einschränkungen der Tests:** Die Node-Audiotests simulieren die Web Audio API und garantieren weder reale Hörqualität noch Latenz. Die Chromium-End-to-End-Tests (`tests/smoke_test.py`) konnten hier **nicht durchgeführt** werden: selbst Aufrufe auf `127.0.0.1`, `file://` und `data:` werden durch die Browser-Sandbox mit `ERR_BLOCKED_BY_ADMINISTRATOR` blockiert. Der Test ist für GitHub Actions konfiguriert, das Ergebnis steht aus. Npm-Installationen können hier ebenfalls wegen `EAI_AGAIN` gegen `registry.npmjs.org` nicht ausgeführt werden; daher kein echtes Electron-Fenster und keine `.exe`-/`.dmg`-/`.AppImage`-Pakete.
+**Wichtige Einschränkung:** Erfolgreiche Unit-Tests mit Mock-AudioNodes sind kein Nachweis einer fehlerfreien Web Audio API, kein Lautsprecher-/Kopfhörertest und kein Ersatz für End-to-End-Tests. Der EQ-Kompressor ist kein zertifizierter oder nachgewiesener True-Peak-Limiter, die Anzeige misst ausschließlich Sample-Peaks. Das entspricht der Web-Audio-Dokumentation zu `DynamicsCompressorNode` und der Sicherheitsempfehlung, Lautstärke niedrig zu beginnen.
 
-## Manuelle Pflichtprüfungen vor Weitergabe
+## 4. Weitere offene Punkte aus dem Master-Prompt
 
-1. Installation auf frischem Windows 11 und aktuellem macOS; optional Linux.
-2. Start, Minimieren, Fensterränder, Navigation, Links der Bibliothek, Keyboard/Zoom und Neustart.
-3. Neue Lektion bis Ende absolvieren, Fortschritt prüfen, schließen, neu starten.
-4. WAV/MP3 laden; Play/Pause/Stop/Seek mehrfach, EQ/HPF/A/B/Bypass und Gain mit **tatsächlich hörbaren** Änderungen und Pegelkontrolle verifizieren.
-5. Demo-Mixer und selbst erstellte synchronisierte Stems laden; Mute, Solo, Pan, EQ, Master, Reset, mehrfaches Stoppen, erneutes Laden testen.
-6. Schlechte Eingaben: leer, fehlerhaft, unsupported, große Datei, 13 Stems und schnelle Mehrfachklicks.
-7. Fortschritt JSON exportieren/importieren und über Programmneustarts testen.
-8. Chrome, Firefox, Edge, Safari auf Desktop/Smartphone/Tablet in Bezug auf Layout und Audio prüfen.
-9. CPU-/Speicherverbrauch über längere Nutzung und Systemausgangspegel kontrollieren.
-10. Code-Signing/Notarisierung, Lizenz, Datenschutz, Update-Kanal und Download-Vertrauenswürdigkeit vor öffentlichem Release klären.
+**Noch nicht umgesetzt:** Speichern von Audiodateien zusammen mit Sessions; echter LUFS-abgeglichener A/B-Blindvergleich; mehrkanaliges Preamp-/Aux-/Bus-Routing; Kompressor/Gate pro Kanal; Feedback- und Raumakustiksimulation; professionelle DAW-Exportpipeline; tiefe fachliche Validierung der zwölf Lektionen; umfassendes Kompetenzmodell; Speicher-/CPU-Langzeittest; echte Installer; Signierung/Notarisierung; Live-Sound-Tests auf Hardware; Lizenzprüfung jedes künftigen Audio-/Buch-Assets.
 
-## Offene, nicht verschleierte Risiken
+**Begründung:** Die Audio-Stabilisierung und reproduzierbare Tests haben Vorrang. Andere Features werden nicht als fertig ausgegeben, bevor Kernfunktionen an realen Audiogeräten nachgewiesen wurden.
 
-- Browser-/Desktop-Funktionen sind **nicht vollständig interaktiv getestet**; Fehlerfreiheit oder Problemfreiheit für Dritte kann nicht bestätigt werden.
-- Hardwareausgabe, Signalspitzen und wahrgenommene Lautstärke hängen von Geräte- und Betriebssystemeinstellungen ab; ein hörsicherer Audio-Limiter ist nicht nachgewiesen.
-- Mehrspur-Import verwendet RAM; die Grenzen sind eine Schutzmaßnahme, ersetzen keine echten Langzeittests.
-- Eigene Audiodateien bleiben nicht projektübergreifend gespeichert; nur Lernstände werden persistiert.
-- Die Desktop-Beta ist aktuell unsigniert; Windows-SmartScreen und macOS-Gatekeeper können warnen bzw. blockieren.
-- Die fachliche Didaktik (12 Kapitel und jeweils zwei Fragen) ist ein Einstieg, keine Berufsqualifikation oder Qualitätssicherung nach professionellem Audio-Standard.
-- Eigener Song als Stereo-Datei erlaubt Master-EQ-Übung, **nicht** isoliertes Ändern einzelner Instrumente. Hierfür sind Multitrack-Stems nötig.
+## 5. Release-Blocker und empfohlene Reihenfolge
 
-## Git und Release-Status
+1. **[Blocker]** Eine Browser-E2E-Suite auf einem normalen Entwicklerrechner oder einem GitHub-Runner ausführen, einschließlich Import, Play/Pause/Stop, Shelf/LPF, Mute, Mixer-Solo und JSON-Persistenz.
+2. **[Blocker]** Digitalen Sample-Peak und wahrgenommene Ausgangslautstärke mit WAV/MP3 und mehreren Stems über reale Geräte prüfen; bei starkem Pegel die Kompressor-/Gain-Struktur verbessern.
+3. **[Blocker]** Windows-.exe sowie macOS-.dmg/.app mit GitHub Actions bauen und auf mindestens einem frischen System pro Zielplattform installieren und testen.
+4. **[Hoch]** Persistente Audio-Projekte über IndexedDB oder einen expliziten dateibasierten Projektcontainer mit Nutzerzustimmung, Quotas und Versionierung.
+5. **[Hoch]** Fair bewertete Audio-Lernaufgaben mit frequenz- und pegelnormalisierten Vorher-/Nachher-Vergleichen.
+6. **[Mittel]** Event-Szenarien, Monitorbusse, Gate/Compressor, grafisches Routing und Simulationsvalidierung.
+7. **[Vor Publikation]** Haftungs-/Datenschutz-Hinweise, Nutzungsrechte an Samples/Publikationen sowie Codesignierung klären.
 
-- Branch: `main` (lokal)
-- Neuer Commit: `feat: add secure LiveEQ desktop beta and audio regression tests` (Commit-Hash per `git log -1 --format=%H` anzeigen)
-- GitHub-Remote im vorliegenden Projektstand: keines
-- Push: **Nein** – kein neues GitHub-Repository verfügbar, daher keine unbegründete Übertragung in ein anderes Repository.
-- Status: **Entwickler-Beta, bereit für private Tests nach Installation der Abhängigkeiten und lokalem Build; nicht als freigegebener Release für technisch unerfahrene Nutzer zertifiziert.**
+## 6. Git, Automatisierung und Veröffentlichung
+
+Die lokale Git-Historie wurde beibehalten. Ein neuer Commit ist im mitgelieferten **Git-Ready-Projekt** enthalten; `git log -1` zeigt die vollständige SHA. Der aktuelle Branch ist `main`.
+
+Ein GitHub-Push wurde **nicht** durchgeführt: Im verbundenen Konto sind aktuell nur `ValentintagMaame`, `FitFuerInfo` und `Learning-by-Doing` sichtbar, kein `LiveEQ-Academy`-Repository. Es wurde bewusst nichts in ein anderes Projekt geschrieben.
+
+Der vorhandene GitHub-Actions-Workflow für Desktop-Installer ist weiterhin enthalten. Das Vorhandensein einer Build-Datei beweist nicht, dass ein Build erfolgreich war.
+
+## 7. Fazit
+
+Die angefragte **Phase 1 – Stabilität** ist im Quellcode weitgehend implementiert, mit automatisierten Logik- und HTTP-Tests. **Phase 2 – Bedienung und Speichern** wurde begonnen, die nächsten Phasen sind weiterhin offen. Solange Browser-Audiointegration und Installer nicht nachweislich getestet sind, bleibt die Version eine **Entwickler-Beta**.

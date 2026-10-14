@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 const LOCAL_FILES = new Set([
   'index.html', 'lessons.html', 'eq-lab.html', 'ear-training.html',
   'mixer.html', 'progress.html', 'resources.html',
-  'style.css', 'navbar.js', 'footer.js', 'audio-engine.js', 'script.js',
+  'style.css', 'navbar.js', 'footer.js', 'audio-engine.js', 'session-store.js', 'script.js',
   'build/icon.png'
 ]);
 const INTERNAL_PAGES = new Set([...LOCAL_FILES].filter(name => name.endsWith('.html')));

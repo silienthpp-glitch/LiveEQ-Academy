@@ -43,7 +43,12 @@ with S(('127.0.0.1',0),Handler) as server:
   page.locator('[data-action="mute"]').first.click()
   assert page.locator('[data-action="mute"]').first.get_attribute('aria-pressed')=='true'
   page.locator('#mixer-stop').click()
-  print('MULTITRACK DEMO OK')
+  page.locator('#mixer-session-name').fill('Erste Bandprobe')
+  page.locator('#mixer-save-session').click()
+  assert page.locator('#mixer-session-list option').count() == 1
+  page.locator('#mixer-load-session').click()
+  assert page.locator('#mixer-master').input_value() == '-12'
+  print('MULTITRACK DEMO AND SESSION OK')
   tmp=pathlib.Path(tempfile.mktemp(suffix='.wav'))
   with wave.open(str(tmp),'wb') as wav:
    wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(44100)
@@ -55,6 +60,15 @@ with S(('127.0.0.1',0),Handler) as server:
   page.wait_for_timeout(250)
   assert 'Pause' in page.locator('#audio-play').inner_text()
   page.locator('#eq-g-0').evaluate("el=>{el.value='5';el.dispatchEvent(new Event('input',{bubbles:true}));}")
+  page.locator('#eq-type-0').select_option('lowshelf')
+  page.locator('#eq-lpf-toggle').click()
+  assert page.locator('#eq-lpf-toggle').get_attribute('aria-pressed') == 'true'
+  page.locator('#eq-emergency').click()
+  assert page.locator('#eq-emergency').get_attribute('aria-pressed') == 'true'
+  page.locator('#eq-emergency').click()
+  page.locator('#eq-session-name').fill('Vocal Practice')
+  page.locator('#eq-save-session').click()
+  assert page.locator('#eq-session-list option').count() == 1
   page.locator('#eq-snapshot-b').click()
   page.locator('#eq-bypass').click()
   page.locator('#audio-stop').click()
