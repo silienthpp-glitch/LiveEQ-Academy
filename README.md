@@ -1,3 +1,14 @@
+# LiveEQ Academy 0.4.0 – Live-Mixer-Training (Entwickler-Beta)
+
+**Neu:** Im Navigationsmenü findest du **Live-Mixer Training**. Die bestehende EQ-/Ear-Training-/Lektions-App bleibt separat unverändert. Learning-by-Doing ist ein anderes Projekt und wurde nicht eingebunden.
+
+Starte lokal: `python3 -m http.server 8000`, dann im Browser `http://localhost:8000/mixer-console.html`. Für Electron-Entwickler: `npm install && npm start`. Die Installationspakete sind nicht gebaut und nicht auf allen Betriebssystemen getestet.
+
+> Ausführliche Bedienung, Quellenvergleich, Datenschutz, Übungsanleitung und Einschränkungen: [LIVE-MIXER-ANLEITUNG.md](LIVE-MIXER-ANLEITUNG.md).
+> Testergebnisse: [LIVE-MIXER-TESTBERICHT.md](LIVE-MIXER-TESTBERICHT.md).
+
+---
+
 # LiveEQ Academy – Web & Desktop (0.3.1-beta.1)
 
 Eine lokal nutzbare, **deutschsprachige** Web- und Desktop-Anwendung für die Grundlagen von EQ, Gehörtraining und Live-Mixing. Basiert auf den vom Nutzer bereitgestellten SoundCraft-Academy-HTML/CSS/JS-Dateien. Ursprungsdateien sind unverändert in `original/` archiviert.

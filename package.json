@@ -1,7 +1,7 @@
 {
   "name": "liveeq-academy",
   "productName": "LiveEQ Academy",
-  "version": "0.3.1-beta.1",
+  "version": "0.4.0-beta.1",
   "description": "Lokale Lern-App für EQ, Ear Training und Live-Audio-Mixing",
   "main": "desktop/main.js",
   "private": true,
@@ -34,10 +34,33 @@
       "package.json",
       "LICENSE-NOTE.md"
     ],
-    "directories": { "output": "release" },
-    "win": { "target": ["nsis"], "icon": "build/icon.ico" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true },
-    "mac": { "target": ["dmg"], "category": "public.app-category.education", "icon": "build/icon.icns" },
-    "linux": { "target": ["AppImage"], "category": "Education", "icon": "build/icon.png" }
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education",
+      "icon": "build/icon.icns"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "icon": "build/icon.png"
+    }
   }
 }

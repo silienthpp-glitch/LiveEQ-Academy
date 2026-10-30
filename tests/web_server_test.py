@@ -7,8 +7,8 @@ from urllib.request import urlopen
 from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ['index.html','lessons.html','eq-lab.html','ear-training.html','mixer.html','progress.html','resources.html']
-SCRIPTS = ['script.js','audio-engine.js','navbar.js','footer.js','session-store.js']
+PAGES = ['index.html','lessons.html','eq-lab.html','ear-training.html','mixer.html','mixer-console.html','progress.html','resources.html']
+SCRIPTS = ['script.js','audio-engine.js','navbar.js','footer.js','session-store.js','console-engine.js','console-app.js']
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):
@@ -22,7 +22,7 @@ with Server(('127.0.0.1',0), Handler) as server:
     t=threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
     base=f'http://127.0.0.1:{server.server_address[1]}/'
-    for name in PAGES + SCRIPTS + ['style.css']:
+    for name in PAGES + SCRIPTS + ['style.css','console.css']:
         with urlopen(base+name,timeout=5) as response:
             content=response.read()
             assert response.status==200, name

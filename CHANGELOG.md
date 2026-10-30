@@ -1,3 +1,14 @@
+# Changelog
+
+## 0.4.0-beta.1 – Visual Live Mixer
+- Neue eigenständige Seite `mixer-console.html` mit Lernmodus/Freimodus.
+- Vier charakteristisch unterschiedliche Profile: Analog, X32, M32, QU-32.
+- Acht Kanäle, Stereo-Main, zwei Pre/Post-Monitorbusse, separater Hall- und Delayweg, Kanal-DSP, Master/Peak-Anzeigen.
+- Lokaler synchroner Demo-/Stem-Player, Loop, Stop, Pause, Szenen und angenäherter A/B-RMS-Abgleich.
+- Neun geführte Übungen mit nachvollziehbaren Parameter- und Routingkriterien, Glossar und Signalweg.
+- Separate Testdateien; Desktop-Whitelist und Navbar aktualisiert. Bestehende Lern-Datenformate nicht verändert.
+- Developer-Beta: kein garantierter Schutz vor zu hoher Lautstärke, keine vollständige realhardwaregetreue Emulation, keine OS-Installer.
+
 ## 0.3.1-beta.1 – Audio-Loop und zuverlässigerer Transport (14.10.2026)
 
 - Loop-Schalter mit deutlich sichtbarem Zustand im EQ Lab und Mixer; getrennt im `localStorage` gespeichert.

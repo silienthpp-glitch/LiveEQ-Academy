@@ -10,8 +10,8 @@ const APP_HOST = 'app';
 const ROOT = path.resolve(__dirname, '..');
 const LOCAL_FILES = new Set([
   'index.html', 'lessons.html', 'eq-lab.html', 'ear-training.html',
-  'mixer.html', 'progress.html', 'resources.html',
-  'style.css', 'navbar.js', 'footer.js', 'audio-engine.js', 'session-store.js', 'script.js',
+  'mixer.html', 'mixer-console.html', 'progress.html', 'resources.html',
+  'style.css', 'console.css', 'console-engine.js', 'console-app.js', 'navbar.js', 'footer.js', 'audio-engine.js', 'session-store.js', 'script.js',
   'build/icon.png'
 ]);
 const INTERNAL_PAGES = new Set([...LOCAL_FILES].filter(name => name.endsWith('.html')));
@@ -83,6 +83,7 @@ function createMenu() {
       { label: 'Startseite', accelerator: 'CmdOrCtrl+1', click: (_item, win) => win?.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`) },
       { label: 'EQ Lab', accelerator: 'CmdOrCtrl+2', click: (_item, win) => win?.loadURL(`${APP_SCHEME}://${APP_HOST}/eq-lab.html`) },
       { label: 'Mixer', accelerator: 'CmdOrCtrl+3', click: (_item, win) => win?.loadURL(`${APP_SCHEME}://${APP_HOST}/mixer.html`) },
+      { label: 'Live-Mixer Training', accelerator: 'CmdOrCtrl+4', click: (_item, win) => win?.loadURL(`${APP_SCHEME}://${APP_HOST}/mixer-console.html`) },
       { type: 'separator' },
       { role: 'quit', label: 'Beenden' }
     ] },
