@@ -1,0 +1,25 @@
+LiveEQ ACADEMY 0.4.0 – GITHUB UPLOAD VOM MAC
+==========================================
+
+Verwende das Git-Ready-Projektarchiv aus dieser Nachricht.
+Die Source-ZIP reicht fuer einen Git-Push mit Historie nicht aus.
+
+1. ZIP entpacken und den Ordner "LiveEQ-Academy" in VS Code oeffnen.
+2. In VS Code: Terminal > Neues Terminal.
+3. Sicherstellen, dass im Terminal der Projektordner geoeffnet ist.
+4. Dann eingeben:
+
+   bash GitHub-Hochladen.command
+
+5. Eventuell nach GitHub-Anmeldedaten gefragt werden.
+   Bei Passwortabfrage fuer HTTPS ist ein GitHub-Personal-Access-Token
+   oder ein eingerichteter Git Credential Manager noetig, nicht das
+   normale GitHub-Kontopasswort.
+6. Erscheint ERFOLG, wurde der Main-Branch mit LiveEQ 0.4.0 gepusht.
+7. Oeffne: https://github.com/silienthpp-glitch/LiveEQ-Academy
+
+Der Upload-Assistent prueft das Remote, verraet keine Tokens,
+verwendet keinen Force-Push und bricht bei unvereinbarer Historie ab.
+
+Wenn der Befehl eine Fehlermeldung bringt, sende mir den Text aus dem
+Terminal; keine Passwoerter oder Tokens uebermitteln.
