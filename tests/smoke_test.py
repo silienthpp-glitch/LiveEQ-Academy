@@ -17,7 +17,7 @@ with S(('127.0.0.1',0),Handler) as server:
    response=page.goto(base+'/'+url);page.wait_for_load_state('networkidle')
    assert response.status==200,(url,response.status)
    assert page.locator('h1').count()>=1,url
-   assert page.locator('nav a').count()==7,url
+   assert page.locator('nav a').count()==8,url
    print('PAGE',url,'OK')
   page.goto(base+'/lessons.html?id=signal')
   assert page.locator('[data-answer]').count()==3

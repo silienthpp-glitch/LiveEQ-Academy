@@ -1,4 +1,6 @@
 'use strict';
+// Letzte Schutzstufe vor dem Ausgang: weiche Begrenzung auf ca. -1 dBFS.
+function liveeqSafeOutput(ctx,node){if(typeof ctx.createWaveShaper!=='function'){node.connect(ctx.destination);return null;}const n=2048,curve=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;curve[i]=.89*Math.tanh(x*1.6)/Math.tanh(1.6);}const ws=ctx.createWaveShaper();ws.curve=curve;ws.oversample='4x';node.connect(ws);ws.connect(ctx.destination);return ws;}
 // Browser-Audio-Engine. AudioContext wird erst durch eine Benutzeraktion erstellt.
 const audioDecibelsToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
 const audioClamp = (value,min,max) => Math.min(max,Math.max(min,value));
@@ -29,7 +31,7 @@ class AudioLab {
       this.input=this.ctx.createGain();this.hpfNode=this.ctx.createBiquadFilter();this.hpfNode.type='highpass';this.filters=this.defs.map(()=>{const f=this.ctx.createBiquadFilter();f.type='peaking';return f;});
       this.lpfNode=this.ctx.createBiquadFilter();this.lpfNode.type='allpass';this.dry=this.ctx.createGain();this.wet=this.ctx.createGain();this.output=this.ctx.createGain();this.peakReducer=this.ctx.createDynamicsCompressor();this.peakReducer.threshold.value=-9;this.peakReducer.knee.value=0;this.peakReducer.ratio.value=16;this.peakReducer.attack.value=.003;this.peakReducer.release.value=.15;this.analyser=this.ctx.createAnalyser();this.analyser.fftSize=2048;
       this.input.connect(this.dry);this.dry.connect(this.output);this.input.connect(this.hpfNode);
-      let last=this.hpfNode;for(const filter of this.filters){last.connect(filter);last=filter;}last.connect(this.lpfNode);this.lpfNode.connect(this.wet);this.wet.connect(this.output);this.output.connect(this.peakReducer);this.peakReducer.connect(this.analyser);this.analyser.connect(this.ctx.destination);
+      let last=this.hpfNode;for(const filter of this.filters){last.connect(filter);last=filter;}last.connect(this.lpfNode);this.lpfNode.connect(this.wet);this.wet.connect(this.output);this.output.connect(this.peakReducer);this.peakReducer.connect(this.analyser);liveeqSafeOutput(this.ctx,this.analyser);
     }
     await this.ctx.resume();this.sync();
   }
@@ -93,7 +95,7 @@ class EarPlayer{
     await this.init();this.stop();const src=this.ctx.createBufferSource();src.buffer=this.buffer;
     let last=src;const nodes=[src];
     if(modified){const f=this.ctx.createBiquadFilter();f.type='peaking';f.frequency.value=this.frequency;f.Q.value=this.level==='advanced'?1.5:2.5;f.gain.value=this.level==='advanced'?5:10;src.connect(f);last=f;nodes.push(f);}
-    const gain=this.ctx.createGain();gain.gain.value=.35;last.connect(gain);gain.connect(this.ctx.destination);nodes.push(gain);
+    const gain=this.ctx.createGain();gain.gain.value=.35;last.connect(gain);liveeqSafeOutput(this.ctx,gain);nodes.push(gain);
     this.current=src;this.chain=nodes;
     src.onended=()=>{nodes.forEach(node=>node.disconnect());if(this.current===src){this.current=null;this.chain=[];}};
     src.start();
@@ -102,7 +104,7 @@ class EarPlayer{
 }
 class MultiTrackMixer{
   constructor(){this.ctx=null;this.tracks=[];this.masterDb=-12;this.muted=false;this.importToken=0;this.playRequest=0;this.starting=false;this.playing=false;this.loop=false;this.offset=0;this.startTime=0;this.onStop=()=>{};}
-  async init(){if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.limiter=this.ctx.createDynamicsCompressor();this.limiter.threshold.value=-9;this.limiter.knee.value=1;this.limiter.ratio.value=12;this.limiter.attack.value=.003;this.limiter.release.value=.12;this.masterMeter=this.ctx.createAnalyser();this.masterMeter.fftSize=2048;this.master.connect(this.limiter);this.limiter.connect(this.masterMeter);this.masterMeter.connect(this.ctx.destination);}await this.ctx.resume();this.master.gain.setTargetAtTime(this.muted?0:audioDecibelsToGain(this.masterDb),this.ctx.currentTime,.01);}
+  async init(){if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.limiter=this.ctx.createDynamicsCompressor();this.limiter.threshold.value=-9;this.limiter.knee.value=1;this.limiter.ratio.value=12;this.limiter.attack.value=.003;this.limiter.release.value=.12;this.masterMeter=this.ctx.createAnalyser();this.masterMeter.fftSize=2048;this.master.connect(this.limiter);this.limiter.connect(this.masterMeter);liveeqSafeOutput(this.ctx,this.masterMeter);}await this.ctx.resume();this.master.gain.setTargetAtTime(this.muted?0:audioDecibelsToGain(this.masterDb),this.ctx.currentTime,.01);}
   newTrack(name,buffer){const input=this.ctx.createGain(),low=this.ctx.createBiquadFilter(),mid=this.ctx.createBiquadFilter(),high=this.ctx.createBiquadFilter(),pan=this.ctx.createStereoPanner(),gain=this.ctx.createGain(),analyser=this.ctx.createAnalyser();low.type='lowshelf';low.frequency.value=120;mid.type='peaking';mid.frequency.value=1000;mid.Q.value=1;high.type='highshelf';high.frequency.value=6500;analyser.fftSize=256;input.connect(low);low.connect(mid);mid.connect(high);high.connect(pan);pan.connect(gain);gain.connect(analyser);analyser.connect(this.master);return {name,buffer,input,low,mid,high,pan,gain,analyser,db:-6,panValue:0,eq:[0,0,0],mute:false,solo:false,src:null};}
   async setFiles(files){
     if(!files?.length)throw Error('Bitte mindestens eine Audiospur auswählen.');

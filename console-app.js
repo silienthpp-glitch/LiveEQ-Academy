@@ -1,89 +1,346 @@
 'use strict';
+/*
+ * LiveEQ Academy – Pult-Simulator (Oberfläche)
+ * Baut aus einem Pultprofil (console-profiles.js) die passende Bedienoberfläche:
+ * Ebenen/Bänke, SEL, Sends on Fader bzw. Mix-Tasten, DCA/VCA und geführte Übungen
+ * mit den echten Arbeitswegen des gewählten Pults. Audio: console-engine.js.
+ */
 (function(){
-const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)], esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const {TrainingConsole,NAMES,clamp,gain}=window.LiveEQTrainingConsole;
-const mix=new TrainingConsole();
-const profiles={
- analog:{name:'Analog · Grundlagen',type:'analog',intro:'Acht feste Kanalzüge: Gain, Filter, EQ, Aux und Fader liegen sichtbar pro Kanal. Keine wechselnden Fader-Layer.',detail:'Die hier simulierten Aux-Wege sind mit Pre/Post umschaltbar – bei echten Analogpulten kann das durch Taster oder interne Einstellungen abweichen.'},
- x32:{name:'Behringer X32 · Lernmodell',type:'digital',intro:'Kanallayer und Auswahl eines Kanals zur Detailbearbeitung; „Sends on Fader“ verändert auf Wunsch die Monitor-Sends statt des Main-Faders.',detail:'Im echten X32 gibt es zusätzliche Kanäle, Busrouting, DCAs und umfangreichere Displays. Unsere 8-Kanal-Ansicht bildet nur Grundprinzipien ab.'},
- m32:{name:'Midas M32 · Lernmodell',type:'digital',intro:'Konzept von Eingangslayern, Bus-Layern, zentralem Kanalzug und Sends-on-Fader. Die eigene Lernoberfläche ist kein 1:1-Nachbau.',detail:'Der reale M32 besitzt mehr Kanäle und komplexere Processing-/Routingfunktionen. Hier sind zwei Monitorbusse vereinfacht.'},
- qu32:{name:'Allen & Heath QU-32 · Lernmodell',type:'digital',intro:'„Mix“-Auswahl und Sel-Bearbeitung: Wähle LR oder Mix 1/2 und beobachte die Fader-Umschaltung. Eine einfache Custom-Layer hilft beim Üben.',detail:'Im QU-32 existieren mehr Mixe, Layer, PAFL-/GEQ-Funktionen, Szenen und echte Preamps. Diese App steuert keine QU-Hardware.'}
-};
-const tools={
- gainDb:['Preamp-Gain (Simulation)','Erhöht das bereits digitale Eingangssignal vor den Filtern. Ein echter Mikrofonvorverstärker verstärkt analog vor dem Wandler; den gibt es hier nicht.','Bei zu leisem Eingang, wenn noch Headroom vorhanden ist.','Langsam erhöhen, Eingangsmeter beobachten; rote Peaks vermeiden.','Zu viel Gain erzeugt Clipping; ein späterer Fader repariert das nicht.'],
- faderDb:['Kanal-Fader','Bestimmt, wie laut ein Kanal im Hauptmix ist. Ein Pre-Fader-Monitorsend kann unabhängig davon bleiben.','Balance von Stimme, Instrumenten und Musik einstellen.','In kleinen Schritten verändern und im Mix beurteilen.','Ein leiser Fader bedeutet nicht automatisch, dass der Eingang sauber eingepegelt ist.'],
- pan:['Panorama','Verschiebt den Kanal zwischen links und rechts im Stereomix.','Instrumente räumlich voneinander trennen.','Im Kopfhörer hören; Gesang häufig zunächst mittig lassen.','Extreme Verteilung kann die Mono-Kompatibilität schwächen.'],
- hpf:['HPF · Hochpass','Schwächt tiefe Frequenzen unterhalb der Grenzfrequenz ab.','Trittschall, Rumpeln oder unnötige Tiefen reduzieren.','Grenzfrequenz langsam erhöhen und prüfen, wann die Stimme dünn wird.','Zu hoher HPF nimmt Grundton und Wärme weg.'],
- eqFreq:['EQ-Frequenz','Legt den Mittelpunkt des parametrischen Equalizerbands fest.','Wenn ein Klangbereich dumpf, nasal oder aufdringlich wirkt.','Mit moderatem Gain hörend suchen und anschließend im Mix vergleichen.','Feste Frequenzrezepte ersetzen kein Hören.'],
- eqDb:['EQ-Gain','Hebt einen ausgewählten Frequenzbereich an oder senkt ihn ab.','Klangbalance gezielt korrigieren.','Mit ±2 bis 4 dB beginnen; A/B möglichst ähnlich laut abhören.','Große Anhebungen können den Headroom verringern.'],
- compThreshold:['Compressor-Threshold','Pegel oberhalb dieser Schwelle werden entsprechend der Ratio reduziert.','Wenn einzelne Spitzen zu laut sind.','Ratio einstellen und auf Gain Reduction achten.','Eine zu tiefe Schwelle kann den Klang unnatürlich verdichten.'],
- compRatio:['Compressor-Ratio','Legt die Stärke der Pegelreduktion oberhalb des Thresholds fest.','Um starke Dynamikunterschiede zu kontrollieren.','Zum Einstieg 2:1 oder 3:1 und die GR-Anzeige beobachten.','Nicht automatisch stärker komprimieren, nur weil es möglich ist.'],
- reverb:['Hall-Send','Schickt einen Teil des Kanals zu einem gemeinsamen Hall-Effektweg; der Return führt ihn zum Main-Mix zurück.','Für räumliche Tiefe bei Gesang oder Instrumenten.','Send und Hall-Return vorsichtig öffnen.','Zu viel Hall verschlechtert oft die Sprachverständlichkeit.'],
- delay:['Delay-Send','Schickt Signal zu einem Effektweg, der kurze Wiederholungen erzeugt.','Für rhythmische oder dezente Effekte.','Mit kleinem Send anfangen und Return prüfen.','Viel Delay kann den Mix verwaschen.'],
- mon0:['Monitor 1','Erstellt einen eigenen Mix für den Bühnenmonitor. Pre-Fader heißt: Main-Fader verändert diesen Send nicht.','Wenn Musiker sich selbst anders hören müssen als das Publikum.','Monitorbus abhören, Send erhöhen, Pre/Post experimentieren.','Zu lauter Monitor kann Rückkopplungen fördern.'],
- mon1:['Monitor 2','Separater Monitorweg für andere Musiker.','Für individuellen Band- oder Gesangsmonitor.','Wähle Monitor 2 und mische unabhängig.','Main LR und Monitor sind unterschiedliche Mischungen.'],
- mute:['Mute','Schaltet einen Kanal für diesen Simulator in Main, Monitors und Effekten stumm.','Bei Pausen, Fehlern oder ungenutzten Kanälen.','Mute an/aus schalten und Signalfluss beachten.','Bei echten Pulten kann der Mute-Scope anders sein.'],
- solo:['Solo','Lässt bei aktivem Solo nur die gewählten Kanäle in diesem Trainingsmodell hören.','Klangprobleme an einzelnen Instrumenten untersuchen.','Solo vergleichen, danach wieder den gesamten Mix anhören.','Solo darf nicht die endgültige Klangbewertung ersetzen.'],
- main:['Main LR Routing','Legt fest, ob der Kanal auf den Stereo-Hauptmix geroutet ist.','Wenn trotz Eingangspegel kein Ton am Main-Ausgang ankommt.','Routing und Mute prüfen.','Ein Signal kann am Eingang sichtbar sein, ohne im Master zu landen.']
-};
-const TASKS=[
- {id:'gain',name:'01 · Gesang sauber einpegeln',target:6,help:'Der Eingang ist zu heiß eingestellt. Reduziere simulierten Preamp-Gain und verhindere Übersteuerung.',spot:['gainDb'],hints:['Wähle Lead Vocal.', 'Achte auf die Eingangs-Peak-Anzeige und reduziere den Preamp-Gain.', 'Für diese Übung ist ein moderater Wert zwischen −6 und +4 dB sinnvoll.'],init:m=>m.setChannel(6,'gainDb',16),evaluate:m=>{const c=m.channels[6];return {ok:c.gainDb<=4&&c.gainDb>=-6&&m.peakInfo().inputs[6]<.98,why:'Prüfe Gain im Bereich −6 bis +4 dB und vermeide rote Eingangspeaks. Es geht um Headroom – nicht um eine einzige richtige Zahl.'};}},
- {id:'balance',name:'02 · Band und Gesang ausbalancieren',target:6,help:'Der Gesang ist im Mix zu leise. Passe Vocal- und Instrumentenfader an.',spot:['faderDb'],hints:['Wähle Lead Vocal und den Fader.', 'Vergleiche den Gesang mit der Bass- und Keyboardspur.', 'Vocal über −8 dB und Bass unter −9 dB liefern eine brauchbare Übungs-Balance.'],init:m=>{m.setChannel(6,'faderDb',-24);m.setChannel(3,'faderDb',-4)},evaluate:m=>({ok:m.channels[6].faderDb>=-8&&m.channels[3].faderDb<=-9,why:'Die Aufgabe prüft die Pegelrelation der beiden Kanäle. Ob der Klang schön ist, kann die App nicht objektiv bewerten.'})},
- {id:'hpf',name:'03 · Trittschall mit HPF reduzieren',target:6,help:'Entferne unnötige tiefe Frequenzen, ohne den Gesang auszudünnen.',spot:['hpf'],hints:['Wähle Lead Vocal und HPF.', 'Probiere zuerst ungefähr 100 Hz.', 'Für diese Lernaufnahme ist 90–170 Hz der geprüfte Bereich.'],init:m=>m.setChannel(6,'hpf',25),evaluate:m=>({ok:m.channels[6].hpf>=90&&m.channels[6].hpf<=170,why:'Ein sinnvoller Startbereich für die Übung ist erreicht. In echten Aufnahmen hängt die passende Grenzfrequenz von Stimme und Raum ab.'})},
- {id:'eq',name:'04 · Dumpfe Stimme bearbeiten',target:6,help:'Mache die synthetische Stimme präsenter, indem du ein mittleres/höheres Frequenzband bearbeitest.',spot:['eqFreq','eqDb'],hints:['Wähle den Equalizer des Gesangskanals.', 'Suche in diesem Beispiel zwischen 2 und 6 kHz.', 'Eine moderate Anhebung von 2–6 dB reicht als Übungsziel.'],init:m=>{m.setChannel(6,'eqFreq',450);m.setChannel(6,'eqDb',-6)},evaluate:m=>({ok:m.channels[6].eqFreq>=2000&&m.channels[6].eqFreq<=6000&&m.channels[6].eqDb>=2&&m.channels[6].eqDb<=6,why:'Die Parameter sind für die synthetische Übung plausibel. Eine tatsächliche Verbesserung des Klangs wird damit nicht gemessen.'})},
- {id:'comp',name:'05 · Pegelspitzen komprimieren',target:6,help:'Fange laute Gesangsstellen mit einem moderaten Compressor ab.',spot:['compRatio','compThreshold'],hints:['Wähle Lead Vocal.', 'Threshold unter −15 dB und Ratio größer als 2:1 einstellen.', 'Beobachte während Play die GR-Anzeige in dB.'],init:m=>{m.setChannel(6,'compRatio',1);m.setChannel(6,'compThreshold',-5)},evaluate:m=>({ok:m.channels[6].compRatio>=2&&m.channels[6].compRatio<=5&&m.channels[6].compThreshold<=-15,why:'Threshold/Ratio sind sinnvoll eingestellt; die GR-Anzeige zeigt, ob die Dynamikbearbeitung am Testsignal tatsächlich arbeitet.'})},
- {id:'fx',name:'06 · Hall über den FX-Weg',target:6,help:'Füge Hall über Send und Return hinzu, nicht über eine reine Beschriftung.',spot:['reverb'],hints:['Wähle den Lead-Vocal-Kanal.', 'Öffne den Hall-Send.', 'Kontrolliere zusätzlich den globalen Hall-Return.'],init:m=>m.setChannel(6,'reverb',0),evaluate:m=>({ok:m.channels[6].reverb>=.18&&m.fxReturn[0]>=.08,why:'Sowohl der Hall-Send als auch sein Return sind geöffnet. Die Halltiefe ist Geschmackssache.'})},
- {id:'mon',name:'07 · Einen Sänger-Monitormix erstellen',target:6,help:'Der Sänger braucht mehr von seiner Stimme auf Monitor 1, ohne dass Main LR lauter wird.',spot:['mon0'],hints:['Wähle Mix/Monitor 1.', 'Aktiviere Sends on Fader oder öffne den Monitor-Send im Detail.', 'Setze Vocal-Monitor 1 mindestens auf 65 % und wähle Pre-Fader.'],init:m=>m.setMonitor(6,0,.1,true),evaluate:m=>({ok:m.channels[6].mon[0]>=.65&&m.channels[6].monPre[0],why:'Der Monitor bekommt genug Gesang und folgt nicht den Main-Fader-Bewegungen.'})},
- {id:'silent',name:'08 · Kein Ton trotz Eingangspegel',target:6,help:'Der Gesang zeigt Eingangssignal, aber im Hauptausgang fehlt er. Finde den Signalwegfehler.',spot:['mute','main'],hints:['Achte auf den Unterschied von Eingangs- und Main-Meter.', 'Prüfe Mute und Routing zum Main LR.', 'Deaktiviere Mute und aktiviere die Main-Zuweisung.'],init:m=>{m.setChannel(6,'mute',true);m.setChannel(6,'main',false)},evaluate:m=>({ok:!m.channels[6].mute&&m.channels[6].main,why:'Der Kanal ist wieder dem Main LR zugewiesen und nicht mehr gemutet.'})},
- {id:'prepost',name:'09 · Pre- und Post-Fader vergleichen',target:6,help:'Teste, wie sich der Hauptfader auf einen Monitorweg auswirkt.',spot:['mon0','faderDb'],hints:['Aktiviere Monitor 1 für Gesang.', 'Wähle Post-Fader und senke den Kanal-Fader.', 'Mit Post-Fader hängt der Monitorpegel vom Kanal-Fader ab.'],init:m=>{m.setMonitor(6,0,.7,true);m.setChannel(6,'faderDb',-6)},evaluate:m=>({ok:!m.channels[6].monPre[0]&&m.channels[6].faderDb<=-18&&m.channels[6].mon[0]>=.4,why:'Post-Fader ist aktiv und der Kanal-Fader wurde deutlich gesenkt. Die Wirkung ist am Monitorbus hörbar.'})}
-];
-const PROFILE_KEY='liveeq-visual-console-profile-v1',SCENE_KEY='liveeq-visual-console-scenes-v1',PROGRESS_KEY='liveeq-visual-console-progress-v1';
-function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback;}catch{return fallback;}}
-function store(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{say('Speichern nicht möglich. Bitte Speicherberechtigungen prüfen.');return false;}}
-let m32Flip=false;let profile=load(PROFILE_KEY,'analog');if(!profiles[profile])profile='analog';let mode='guided',layer='all',selected=6,bus='main',sendFader=false,taskIndex=0,hintStep=0,scenes=load(SCENE_KEY,[]);if(!Array.isArray(scenes))scenes=[];let complete=load(PROGRESS_KEY,[]);if(!Array.isArray(complete))complete=[];let frame=0,lastMatch=0;
-function say(text){const el=$('#console-notice');if(el)el.textContent=text;}
-function control(i,key,label,min,max,step,value,unit=''){const id=`vc-${i}-${key}`,highlight=mode==='guided'&&TASKS[taskIndex]?.target===i&&TASKS[taskIndex]?.spot.includes(key);return `<label class="vc-control ${highlight?'vc-spotlight':''}" for="${id}"><span>${esc(label)} <output id="${id}-out">${value}${unit}</output></span><input id="${id}" data-channel="${i}" data-key="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" title="${esc(tools[key]?.[0]||label)}"></label>`;}
-function strip(i){const ch=mix.channels[i],analog=profiles[profile].type==='analog',faderValue=sendFader&&bus!=='main'?Math.round(ch.mon[Number(bus.slice(3))]*100):ch.faderDb, faderLabel=sendFader&&bus!=='main'?`Send ${Number(bus.slice(3))+1}`:'Fader',unit=sendFader&&bus!=='main'?' %':' dB',min=sendFader&&bus!=='main'?0:-60,max=sendFader&&bus!=='main'?100:6, key=sendFader&&bus!=='main'?`sends${bus.slice(3)}`:'faderDb',spot=mode==='guided'&&TASKS[taskIndex]?.target===i;
- return `<article class="vc-strip ${selected===i?'selected':''} ${spot?'task-channel':''}" data-strip="${i}"><div class="vc-strip-head"><span class="vc-channel-id">CH ${String(i+1).padStart(2,'0')}</span><span class="vc-channel-group">${ch.group}</span></div><button type="button" class="vc-name" data-select="${i}" aria-label="Kanal ${i+1} ${esc(ch.name)} zur Bearbeitung wählen">${esc(ch.name)}</button><span class="vc-loaded" title="Quelldatei">${esc(mix.files[i]||'Demo/Datei wählen')}</span><div class="vc-strip-meter"><span data-meter="${i}"></span></div><div class="vc-strip-buttons"><button data-toggle="mute" data-i="${i}" aria-pressed="${ch.mute}" class="${ch.mute?'on':''}">MUTE</button><button data-toggle="solo" data-i="${i}" aria-pressed="${ch.solo}" class="${ch.solo?'on':''}">SOLO</button></div>${control(i,key,faderLabel,min,max,sendFader&&bus!=='main'?1:1,faderValue,unit)}${analog?`<div class="vc-analog">${control(i,'gainDb','Preamp',-18,18,1,ch.gainDb,' dB')}${control(i,'hpf','HPF',20,300,5,ch.hpf,' Hz')}${control(i,'eqDb','EQ',-12,12,.5,ch.eqDb,' dB')}${control(i,'mon0','Aux 1',0,100,1,Math.round(ch.mon[0]*100),' %')}${control(i,'mon1','Aux 2',0,100,1,Math.round(ch.mon[1]*100),' %')}</div>`:''}<button class="vc-select" data-select="${i}">${selected===i?'Ausgewählt':'Bearbeiten'}</button><label class="vc-file-label">Stem laden<input type="file" data-file="${i}" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aiff"></label></article>`;
-}
-function detail(){const ch=mix.channels[selected];if(!ch)return '';const inputs=[['gainDb','Preamp-Gain',-18,18,1,' dB'],['hpf','HPF',20,300,5,' Hz'],['eqFreq','EQ-Frequenz',100,10000,50,' Hz'],['eqDb','EQ-Gain',-12,12,.5,' dB'],['compThreshold','Compressor-Threshold',-40,0,1,' dB'],['compRatio','Compressor-Ratio',1,8,.5,':1'],['pan','Panorama',-1,1,.05,''],['reverb','Hall-Send',0,.65,.01,''],['delay','Delay-Send',0,.65,.01,'']];return `<div class="vc-detail-heading"><div><p class="eyebrow">Ausgewählter Kanal · ${String(selected+1).padStart(2,'0')}</p><h2>${esc(ch.name)} <span class="vc-gr" id="vc-gr">GR: 0 dB</span></h2></div><button data-action="tour" class="button-outline">Kurzer Rundgang</button></div><div class="vc-detail-grid">${inputs.map(([key,label,a,b,step,u])=>control(selected,key,label,a,b,step,ch[key],u)).join('')}</div><div class="vc-routing"><h3>Signalrouting & Monitoring</h3><div class="vc-toggle-line"><label><input data-bool="main" data-i="${selected}" type="checkbox" ${ch.main?'checked':''}> Zu Main LR senden</label></div>${[0,1].map(b=>`<div class="vc-route-row"><strong>Monitor ${b+1}</strong>${control(selected,'mon'+b,'Send',0,100,1,Math.round(ch.mon[b]*100),' %')}<label class="vc-check"><input type="checkbox" data-pre="${b}" ${ch.monPre[b]?'checked':''}> Pre-Fader</label></div>`).join('')}</div><div id="vc-help" class="vc-help" aria-live="polite">Klicke auf einen Regler oder bewege ihn – hier erfährst du, was er macht.</div>`;}
-function path(){const ch=mix.channels[selected];const pre=bus==='main'?'Main LR':`Monitor ${Number(bus.slice(3))+1}`;return `<div class="vc-signal-path" aria-label="Simulierter Signalweg"><span>Audio-Datei / Demo</span><b>→</b><span>Digitaler „Preamp“</span><b>→</b><span>HPF / EQ / COMP</span><b>↗</b><span>Pre-Monitor 1/2</span><b>↘</b><span>Fader / Pan</span><b>→</b><span>Main LR / Post-Monitor / FX</span><b>→</b><span>${esc(pre)} · ${ch.main?'Main aktiv':'Main aus'}</span></div>`;}
-function exercise(){const t=TASKS[taskIndex];return `<div class="vc-task-head"><div><span class="chip cyan">GEFÜHRT · ${taskIndex+1}/${TASKS.length}</span><h2>${esc(t.name)}</h2></div><span class="vc-task-done">${complete.length}/${TASKS.length} erledigt</span></div><p>${esc(t.help)}</p><p><strong>Lernziel:</strong> Probiere die hervorgehobenen Regler selbst aus. Klicke danach auf „Lösung prüfen“.</p><div class="vc-task-actions"><button class="button" data-action="evaluate">Lösung prüfen</button><button class="button-outline" data-action="hint">Hinweis ${hintStep+1}</button><button class="button-outline" data-action="next-task">Nächste Aufgabe</button></div><div class="vc-task-feedback" id="vc-task-feedback" aria-live="polite">${hintStep?esc(t.hints[Math.min(hintStep-1,t.hints.length-1)]):'Du entscheidest selbst, wann du einen Tipp benötigst.'}</div>`;}
-function render(){const root=$('#console-root');if(!root)return;document.body.dataset.consoleProfile=profile;const p=profiles[profile],digital=p.type==='digital';let visible=NAMES.map((_,i)=>i);if(digital&&layer==='first')visible=[0,1,2,3];if(digital&&layer==='last')visible=[4,5,6,7];if(profile==='qu32'&&layer==='custom')visible=[0,3,6,7];
-root.innerHTML=`<section class="vc-hero panel"><div><p class="eyebrow">LiveEQ Academy · Mixer-Simulator</p><h1>Sehen. Hören. <span class="accent">Mischen.</span></h1><p class="lead">Vier Bedienkonzepte, ein echter lokaler Audiopfad. Unabhängige Lernsimulation – kein Hardware-Controller und keine offizielle Hersteller-App.</p></div><div class="vc-modes"><button data-mode="guided" class="${mode==='guided'?'chosen':''}">Geführtes Lernen</button><button data-mode="free" class="${mode==='free'?'chosen':''}">Freies Üben</button></div></section>
-<section class="vc-profile panel"><div class="section-head"><div><p class="eyebrow">01 · Mischpult wählen</p><h2>Welches Bedienkonzept möchtest du üben?</h2></div><span class="chip">4 Profile</span></div><div class="vc-profile-grid">${Object.entries(profiles).map(([id,data])=>`<button data-profile="${id}" aria-pressed="${profile===id}" class="vc-profile-card ${profile===id?'current':''}"><strong>${esc(data.name)}</strong><small>${data.type==='analog'?'Alle Regler am Kanal':'Layer · Kanalwahl · Busse'}</small></button>`).join('')}</div><p class="vc-profile-note">${esc(p.intro)} <small>${esc(p.detail)}</small></p></section>
-<section class="vc-playback panel"><div class="vc-play-title"><div><p class="eyebrow">02 · Audiotraining</p><h2>Synchroner Achtkanal-Mix</h2></div><div class="vc-status" id="console-notice" role="status">Wähle eine Demo oder lade eigene Spuren. Starte mit niedriger Systemlautstärke.</div></div><div class="vc-play-controls"><button class="button" data-action="demo">Demo erzeugen</button><button class="button" data-action="play">${mix.playing?'Ⅱ Pause':'▶ Play'}</button><button class="button-outline" data-action="stop">■ Stop</button><label class="vc-check"><input type="checkbox" data-action="loop" ${mix.loop?'checked':''}> Loop</label><label class="vc-check">Abhören <select id="vc-output"><option value="main" ${mix.output==='main'?'selected':''}>Main LR</option><option value="mon0" ${mix.output==='mon0'?'selected':''}>Monitor 1</option><option value="mon1" ${mix.output==='mon1'?'selected':''}>Monitor 2</option></select></label><button class="button-outline" data-action="ab" aria-pressed="${mix.ab}">A/B: ${mix.ab?'Original':'Bearbeitet'}</button><button class="button-outline vc-stop" data-action="emergency">${mix.emergencyMuted?"Ton bewusst freigeben":"Sofort stumm"}</button></div><div class="vc-transport"><span id="vc-time">0:00 / 0:00</span><input type="range" id="vc-seek" min="0" max="1000" value="0" aria-label="Wiedergabeposition"><span id="vc-master-peak">Master: −∞ dBFS</span><span id="vc-warning" aria-live="polite"></span></div><p class="small muted">Demo: acht selbst erzeugte, künstliche Instrumentenklänge (keine fremden Samples). Eigene Stems werden nur lokal dekodiert. Ein einzelnes Stereo-File lässt sich nicht automatisch in echte Instrumentenkanäle trennen.</p></section>
-<section class="vc-workspace panel"><div class="vc-heading"><div><p class="eyebrow">03 · Mischpult</p><h2>${esc(p.name)}</h2></div><div class="vc-bus-select"><label>Fader steuern <select id="vc-bus"><option value="main" ${bus==='main'?'selected':''}>Main LR</option><option value="mon0" ${bus==='mon0'?'selected':''}>Monitor 1</option><option value="mon1" ${bus==='mon1'?'selected':''}>Monitor 2</option></select></label>${digital?`<button data-action="sends" class="button-outline ${sendFader?'active':''}" aria-pressed="${sendFader}">${profile==='qu32'?'Mix auf Fader':'Sends on Fader'}: ${sendFader?'AN':'AUS'}</button>`:'<span class="chip">Analoge Aux-Regler direkt</span>'}</div></div>${profile==='m32'?`<div class="vc-m32"><div><strong>M32: Eingang → Bus-Fader-Flip</strong><p class="small muted">Wähle einen Eingangskanal. Aktiviere den Flip-Modus, um seinen Anteil direkt auf zwei Bus-Fadern zu regeln – nicht den Main-Fader.</p></div><button type="button" data-action="m32flip" class="button-outline ${m32Flip?'active':''}" aria-pressed="${m32Flip}">Input → Bus: ${m32Flip?'AN':'AUS'}</button>${m32Flip?`<div class="vc-m32-sends">${[0,1].map(b=>`<label>Bus ${b+1} Send · <output>${Math.round(mix.channels[selected].mon[b]*100)} %</output><input type="range" min="0" max="100" value="${Math.round(mix.channels[selected].mon[b]*100)}" step="1" data-m32-bus="${b}"></label>`).join('')}</div>`:''}</div>`:''}${digital?`<div class="vc-layers" role="group" aria-label="Kanalebenen"><button data-layer="all" class="${layer==='all'?'selected':''}">CH 1–8</button><button data-layer="first" class="${layer==='first'?'selected':''}">CH 1–4</button><button data-layer="last" class="${layer==='last'?'selected':''}">CH 5–8</button>${profile==='qu32'?`<button data-layer="custom" class="${layer==='custom'?'selected':''}">Custom Layer</button>`:''}</div>`:''}<p class="small muted">${sendFader&&digital&&bus!=='main'?'Die acht Kanalfader bearbeiten jetzt den gewählten Monitor-Mix. Die Main-Faderwerte bleiben erhalten.':'Die Kanalfader bestimmen die Pegel im Hauptmix; Monitoring und Effekte besitzen eigene Sends.'}</p><div class="vc-console">${visible.map(strip).join('')}</div><div class="vc-master"><div><strong>MAIN LR</strong>${control(-1,'masterDb','Master-Fader',-30,0,1,mix.masterDb,' dB')}</div>${[0,1].map(b=>`<div><strong>MON ${b+1}</strong>${control(-1,`monMaster${b}`,'Monitor-Master',-30,0,1,mix.monMaster[b],' dB')}<div class="vc-master-bar"><span id="vc-monmeter${b}"></span></div></div>`).join('')}<div><strong>FX RETURNS</strong>${control(-1,'return0','Hall-Return',0,100,1,Math.round(mix.fxReturn[0]*100),' %')}${control(-1,'return1','Delay-Return',0,100,1,Math.round(mix.fxReturn[1]*100),' %')}</div></div></section>
-<div class="vc-lower"><section class="vc-detail panel" id="vc-selected">${detail()}</section><section class="vc-learning panel"><p class="eyebrow">04 · Lernen & Signalfluss</p>${mode==='guided'?exercise():`<h2>Freies Üben</h2><p>Experimentiere ohne Bewertung: Regler verändern, zwei Monitor-Mixe ausprobieren, A/B vergleichen oder deine eigene Szene sichern.</p><div class="vc-task-feedback">Tipp: Wähle zuerst Lead Vocal und vergleiche Mute, EQ und die Monitor-Sends. Du kannst jederzeit zum geführten Modus wechseln.</div>`}<div class="vc-divider"></div><h3>Signalweg des ausgewählten Kanals</h3>${path()}<div class="vc-tour" id="vc-tour">${esc(p.detail)}</div></section></div>
-<section class="vc-scene panel"><div><p class="eyebrow">05 · Persönliche Szenen</p><h2>Deinen Mix speichern</h2><p class="small muted">Speichert Profil, Regler und Routing lokal. Audio-Dateien werden aus Datenschutz- und Speichergründen nicht eingebettet.</p></div><div class="vc-scene-controls"><input type="text" maxlength="60" id="vc-scene-name" placeholder="z. B. Worship Soundcheck" aria-label="Szenenname"><button data-action="save-scene" class="button">Szene speichern</button><select id="vc-scenes" aria-label="Gespeicherte Szenen"><option value="">Gespeicherte Szene wählen</option>${scenes.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('')}</select><button class="button-outline" data-action="load-scene">Laden</button><button class="button-outline" data-action="delete-scene">Löschen</button><button class="button-outline" data-action="reset">Zurücksetzen</button><button class="button-outline" data-action="export">JSON-Export</button><label class="vc-import">JSON-Import<input id="vc-import" type="file" accept="application/json,.json"></label></div></section>
-<section class="notice">Unabhängige Lernsimulation. Behringer, Midas und Allen & Heath sind Marken ihrer Inhaber. Modellvereinfachungen und exakte Signalfluss-Unterschiede sind in der Anleitung erklärt. Kein Phantom-Power-Schalter und keine echte Mikrofonvorverstärkung. Audio-Ausgang ist auf einen vorsichtigen Standardpegel eingestellt, aber ein Software-Kompressor ist <strong>kein garantierter Gehörschutz oder True-Peak-Limiter</strong>.</section>`;
-bind();}
-function chooseTask(i){taskIndex=(i+TASKS.length)%TASKS.length;hintStep=0;selected=TASKS[taskIndex].target;mix.reset();TASKS[taskIndex].init(mix);render();}
-function help(key){const t=tools[key];if(!t)return;const e=$('#vc-help');if(e)e.innerHTML=`<strong>${esc(t[0])}</strong><p>${esc(t[1])}</p><p><b>Wann?</b> ${esc(t[2])}</p><p><b>Wie?</b> ${esc(t[3])}</p><p><b>Achtung:</b> ${esc(t[4])}</p>`;}
-function changeSetting(i,key,v){if(i>=0){if(key.startsWith('sends')||key.startsWith('mon'))mix.setMonitor(i,Number(key.slice(-1)),Number(v)/100);else mix.setChannel(i,key,v);}else if(key==='masterDb'){mix.masterDb=Number(v);mix.sync();}else if(key.startsWith('monMaster')){mix.monMaster[Number(key.slice(-1))]=Number(v);mix.sync();}else if(key.startsWith('return')){mix.fxReturn[Number(key.slice(-1))]=Number(v)/100;mix.sync();}const o=$(`#vc-${i}-${key}-out`);if(o)o.textContent=v+(key.includes('fader')||['gainDb','faderDb','eqDb','compThreshold','masterDb'].includes(key)||key.startsWith('monMaster')?' dB':key.startsWith('mon')||key.startsWith('sends')||key.startsWith('return')?' %':key==='hpf'||key==='eqFreq'?' Hz':key==='compRatio'?':1':'');if(tools[key])help(key);}
-function bind(){
- $$('[data-profile]').forEach(b=>b.onclick=()=>{profile=b.dataset.profile;store(PROFILE_KEY,profile);sendFader=false;m32Flip=false;layer='all';render();});
- $$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;if(mode==='guided')chooseTask(taskIndex);else render();});
- $$('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;render();});
- $$('[data-m32-bus]').forEach(el=>el.oninput=()=>{mix.setMonitor(selected,Number(el.dataset.m32Bus),Number(el.value)/100);el.closest('label').querySelector('output').textContent=el.value+' %';});
- $$('[data-select]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.select);render();});
- $$('[data-toggle]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.i),key=b.dataset.toggle;mix.setChannel(i,key,!mix.channels[i][key]);render();});
- $$('[data-channel][data-key]').forEach(el=>el.addEventListener('input',()=>changeSetting(Number(el.dataset.channel),el.dataset.key,el.value)));
- $$('[data-channel][data-key]').forEach(el=>el.addEventListener('focus',()=>{if(tools[el.dataset.key])help(el.dataset.key);}));
- $$('[data-file]').forEach(el=>el.addEventListener('change',async()=>{const i=Number(el.dataset.file),file=el.files[0];if(!file)return;try{say('Dekodiere '+file.name+' …');await mix.loadFile(i,file);render();say('Neue Spur geladen. Für Synchronität sollten die Stems am gleichen Zeitpunkt beginnen.');}catch(e){say(e.message);}finally{el.value='';}}));
- $('#vc-output').onchange=e=>{mix.setListen(e.target.value);render();};
- $('#vc-bus').onchange=e=>{bus=e.target.value;render();};
- $$('[data-pre]').forEach(el=>el.onchange=()=>{const b=Number(el.dataset.pre);mix.setMonitor(selected,b,mix.channels[selected].mon[b],el.checked);say('Monitor '+(b+1)+': '+(el.checked?'Pre-Fader – unabhängig vom Main-Fader.':'Post-Fader – folgt dem Kanal-Fader.'));});
- $$('[data-bool]').forEach(el=>el.onchange=()=>mix.setChannel(selected,el.dataset.bool,el.checked));
- $$('[data-action]').forEach(b=>{const key=b.dataset.action;b.onclick=async()=>{try{switch(key){case'demo':say('Erzeuge acht eigene Übungsspuren …');await mix.setDemo();if(mode==='guided')TASKS[taskIndex].init(mix);render();say('Synthetische Demo bereit. Klicke auf Play, um zu hören.');break;case'play':if(mix.playing)mix.pause();else await mix.play();b.textContent=mix.playing?'Ⅱ Pause':'▶ Play';break;case'stop':mix.stop();b.parentNode.querySelector('[data-action="play"]').textContent='▶ Play';break;case'loop':await mix.setLoop(b.checked);break;case'ab':if(mix.output!=='main'){say('A/B vergleicht nur Main LR. Wähle unter Abhören zuerst Main LR.');break;}mix.setAB(!mix.ab);b.textContent='A/B: '+(mix.ab?'Original':'Bearbeitet');b.setAttribute('aria-pressed',String(mix.ab));break;case'm32flip':m32Flip=!m32Flip;render();break;case'sends':sendFader=!sendFader;if(bus==='main'&&sendFader)bus='mon0';render();break;case'emergency':mix.setEmergency(!mix.emergencyMuted);b.textContent=mix.emergencyMuted?'Ton bewusst freigeben':'Sofort stumm';say(mix.emergencyMuted?'Audio-Ausgang sofort stummgeschaltet. Zum Freigeben erneut bewusst klicken.':'Audio-Ausgang mit vorsichtigem Standardpegel freigegeben.');break;case'hint':hintStep=Math.min(hintStep+1,3);$('#vc-task-feedback').textContent=TASKS[taskIndex].hints[hintStep-1];break;case'evaluate':{const evaluation=TASKS[taskIndex].evaluate(mix);$('#vc-task-feedback').innerHTML=`<strong>${evaluation.ok?'✓ Aufgabe erreicht':'Noch nicht erreicht'}</strong><p>${esc(evaluation.why)}</p>${evaluation.ok?'<p>Diese Aufgabe wurde als abgeschlossen gespeichert.</p>':'<p>Du kannst es erneut versuchen oder einen Hinweis öffnen.</p>'}`;if(evaluation.ok&&!complete.includes(TASKS[taskIndex].id)){complete.push(TASKS[taskIndex].id);store(PROGRESS_KEY,complete);}break;}case'next-task':chooseTask(taskIndex+1);break;case'tour':{const p=profiles[profile];$('#vc-tour').innerHTML=`<strong>Rundgang – ${esc(p.name)}</strong><p>1. Wähle einen Kanal. 2. Beobachte Eingangspegel, Mute und Fader. 3. Öffne den Kanalzug und ändere EQ. 4. Wähle Monitor 1/2 und probiere Pre-/Post-Send. 5. Speichere eine Szene.</p><p>${esc(p.intro)}</p>`;break;}case'save-scene':saveScene();break;case'load-scene':{const index=Number($('#vc-scenes').value);if(!$('#vc-scenes').value||!scenes[index])throw Error('Bitte eine Szene auswählen.');mix.restore(scenes[index].data);profile=scenes[index].profile in profiles?scenes[index].profile:profile;store(PROFILE_KEY,profile);render();say('Szene geladen. Audio-Stems sind nicht Teil der gespeicherten Szene.');break;}case'delete-scene':{const index=Number($('#vc-scenes').value);if(!$('#vc-scenes').value||!scenes[index])throw Error('Bitte eine Szene auswählen.');if(!confirm('Szene wirklich löschen?'))return;scenes.splice(index,1);store(SCENE_KEY,scenes);render();break;}case'reset':mix.reset();render();say('Szeneneinstellungen auf sichere Standardwerte zurückgesetzt.');break;case'export':downloadScene();break;}}catch(e){say(e.message);}};});
- $('#vc-import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>220000)throw Error('JSON-Datei zu groß.');const parsed=JSON.parse(await file.text());if(!parsed||parsed.version!==1||typeof parsed.name!=='string'||!parsed.data||!Array.isArray(parsed.data.channels)||parsed.data.channels.length!==8)throw Error('Keine gültige LiveEQ-Szene.');if(scenes.length>=20)throw Error('Bitte zuerst Szenen löschen (maximal 20).');scenes.push({name:parsed.name.slice(0,60),profile:profiles[parsed.profile]?parsed.profile:'analog',data:parsed.data});store(SCENE_KEY,scenes);render();say('Szene importiert.');}catch(error){say('Importfehler: '+error.message);}finally{e.target.value='';}};
- $('#vc-seek').onchange=async e=>{try{await mix.seek(mix.duration()*Number(e.target.value)/1000);}catch(err){say(err.message);}};
-}
-function saveScene(){const name=$('#vc-scene-name').value.trim();if(!name){say('Bitte zuerst einen Szenennamen eingeben.');return;}if(name.length>60)throw Error('Szenenname zu lang.');const entry={name,profile,data:mix.scene()};const index=scenes.findIndex(s=>s.name===name);if(index>=0)scenes[index]=entry;else if(scenes.length<20)scenes.push(entry);else throw Error('Maximal 20 Szenen.');store(SCENE_KEY,scenes);render();say('Szene '+name+' gespeichert – ohne Audiodateien.');}
-function downloadScene(){const name=$('#vc-scene-name').value.trim()||'LiveEQ-Szene',payload={version:1,name,profile,data:mix.scene()},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LiveEQ-Szene.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function time(s){const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-function refresh(){const timeEl=$('#vc-time');if(timeEl){timeEl.textContent=time(mix.position)+' / '+time(mix.duration());const slider=$('#vc-seek');if(slider&&document.activeElement!==slider)slider.value=mix.duration()?Math.floor(1000*mix.position/mix.duration()):0;}if(mix.playing&&mix.graph){const info=mix.peakInfo();for(let i=0;i<8;i++){const el=$(`[data-meter="${i}"]`);if(el){el.style.width=clamp(info.inputs[i]*100,0,100)+'%';el.classList.toggle('clip',info.inputs[i]>=.98);}}for(let b=0;b<2;b++){const el=$('#vc-monmeter'+b);if(el)el.style.width=clamp(info.mon[b]*100,0,100)+'%';}const gr=$('#vc-gr');if(gr)gr.textContent='GR: '+info.gr[selected].toFixed(1)+' dB';const meter=$('#vc-master-peak');if(meter)meter.textContent='Peak: '+(info.program>0?(20*Math.log10(info.program)).toFixed(1)+' dBFS':'−∞ dBFS');const warning=$('#vc-warning');if(warning)warning.textContent=info.clip?'⚠️ Hoher Sample-Peak!':'';if(mix.ab&&performance.now()-lastMatch>180){mix.autoMatch();lastMatch=performance.now();}const ab=$(`[data-action="ab"]`);if(ab&&mix.ab)ab.title=`Automatische angenäherte Pegelangleichung: ${info.abMatch.toFixed(1)} dB (kein garantierter LUFS-Abgleich)`;}frame=requestAnimationFrame(refresh);}
-function launch(){if(!$('#console-root'))return;mix.onended=()=>{const b=$('[data-action="play"]');if(b)b.textContent='▶ Play';};mix.onchange=()=>{};render();chooseTask(0);refresh();window.addEventListener('beforeunload',()=>{cancelAnimationFrame(frame);mix.stop();});}
-document.addEventListener('DOMContentLoaded',launch);
-window.LiveEQVisualConsole={mix,profiles,TASKS,tools};
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const {TrainingConsole,NAMES,DCA_COUNT,clamp}=window.LiveEQTrainingConsole;
+  const {PROFILES,ORDER}=window.LiveEQConsoleProfiles;
+  const mix=new TrainingConsole();
+
+  /* ---------- Speicher ---------- */
+  const PROFILE_KEY='liveeq-visual-console-profile-v1',SCENE_KEY='liveeq-visual-console-scenes-v1',PROGRESS_KEY='liveeq-visual-console-progress-v2';
+  const LEGACY={qu32:'qu'};
+  function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback;}catch{return fallback;}}
+  function store(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{say('Speichern nicht möglich. Bitte Speicherberechtigungen prüfen.');return false;}}
+
+  /* ---------- Zustand ---------- */
+  let profileId=LEGACY[load(PROFILE_KEY,'analog')]||load(PROFILE_KEY,'analog');
+  if(!PROFILES[profileId])profileId='analog';
+  const state={
+    mode:'guided', bank:'in', selected:6,
+    sof:false,          // „Sends on Fader“-Taste gedrückt (Behringer/Midas/Yamaha)
+    target:null,        // null = Hauptmix, 0/1 = Monitor-Bus, dessen Sends auf den Fadern liegen
+    task:0, hint:0,
+    used:{sends:false,banks:new Set(['in'])}
+  };
+  let scenes=load(SCENE_KEY,[]);if(!Array.isArray(scenes))scenes=[];
+  let complete=new Set(load(PROGRESS_KEY,[]));
+  let frame=0,lastMatch=0;
+  const P=()=>PROFILES[profileId];
+  const T=()=>P().terms;
+  const sendsOnFaders=()=>{const m=P().sendsMethod;return state.target!==null&&(m==='mixkey'||m==='tab'||(m==='sof'&&state.sof));};
+  const dcaAvailable=()=>P().type!=='analog';
+
+  /* ---------- Erklärungen zu Reglern ---------- */
+  function tool(key){
+    const t=T();
+    const tools={
+      gainDb:[`${t.gain} · Vorverstärkung`,'Bestimmt, wie stark das Eingangssignal am Anfang des Kanals verstärkt wird. In dieser Simulation wirkt er auf das bereits digitale Signal.','Bei zu leisem oder zu heißem Eingang – immer als Erstes.','Langsam drehen und das Eingangsmeter beobachten; rote Peaks vermeiden.','Zu viel Gain erzeugt Verzerrung. Ein späterer Fader repariert das nicht.'],
+      faderDb:['Kanal-Fader','Bestimmt, wie laut der Kanal im Hauptmix ist. Ein Pre-Fader-Monitorsend bleibt davon unberührt.','Für die Balance von Stimme und Instrumenten.','In kleinen Schritten bewegen und im Mix hören.','Ein leiser Fader heißt nicht, dass der Eingang sauber eingepegelt ist.'],
+      pan:['Panorama','Verschiebt den Kanal zwischen links und rechts.','Um Instrumente räumlich zu trennen.','Gesang meist mittig lassen.','Extreme Verteilung schwächt die Mono-Kompatibilität.'],
+      hpf:[`${t.hpf} · Hochpass`,'Schwächt tiefe Frequenzen unterhalb der Grenzfrequenz ab.','Gegen Trittschall, Rumpeln und unnötige Tiefen.','Frequenz langsam erhöhen, bis die Stimme gerade noch voll klingt.','Zu hoch nimmt Grundton und Wärme weg.'],
+      eqFreq:['EQ-Frequenz','Legt fest, welcher Frequenzbereich bearbeitet wird.','Wenn etwas dumpf, nasal oder spitz klingt.','Mit etwas Gain hörend suchen.','Feste Rezepte ersetzen kein Hören.'],
+      eqDb:['EQ-Gain','Hebt den gewählten Bereich an oder senkt ihn ab.','Um die Klangbalance zu korrigieren.','Mit ±2 bis 4 dB anfangen.','Große Anhebungen kosten Headroom und fördern Rückkopplungen.'],
+      compThreshold:['Compressor-Threshold','Ab dieser Schwelle wird der Pegel reduziert.','Wenn einzelne Stellen zu laut herausspringen.','Absenken, bis die GR-Anzeige leicht arbeitet.','Zu tief klingt gequetscht.'],
+      compRatio:['Compressor-Ratio','Wie stark oberhalb der Schwelle reduziert wird.','Um Dynamik zu kontrollieren.','Zum Einstieg 2:1 bis 4:1.','Mehr ist nicht automatisch besser.'],
+      reverb:['Hall-Send','Schickt einen Teil des Kanals zum Hall-Effekt. Der Return bringt den Hall in den Mix zurück.','Für Raum und Tiefe.','Send und Return beide vorsichtig öffnen.','Zu viel Hall macht Sprache unverständlich.'],
+      delay:['Delay-Send','Schickt Signal zum Delay-Effekt.','Für rhythmische Echos.','Klein anfangen, Return prüfen.','Viel Delay verwischt den Mix.'],
+      mon0:[`${P().sendTargets[0]} · Monitor 1`,'Ein eigener Mix für den Bühnenmonitor. Pre-Fader heißt: Der Kanalfader im Hauptmix verändert diesen Send nicht.','Wenn Musiker sich anders hören müssen als das Publikum.','Send erhöhen und den Monitorweg abhören.','Zu laute Monitore fördern Rückkopplungen.'],
+      mon1:[`${P().sendTargets[1]} · Monitor 2`,'Zweiter, unabhängiger Monitormix.','Für einen anderen Musiker.','Wie Monitor 1, nur für einen anderen Weg.','Hauptmix und Monitor sind verschiedene Mischungen.'],
+      mute:[t.onKey?'ON-Taste':'Mute',t.onKey?'Bei Yamaha heißt die Taste ON: Leuchtet sie, ist der Kanal aktiv. Dunkel bedeutet stumm.':'Schaltet den Kanal stumm – im Hauptmix, auf den Monitoren und in den Effekten.','Bei Pausen oder ungenutzten Kanälen.','Taste drücken und auf die Beleuchtung achten.','Auf echten Pulten kann der Wirkungsbereich je nach Einstellung abweichen.'],
+      main:[`Zuweisung ${t.main}`,'Legt fest, ob der Kanal überhaupt im Hauptmix landet.','Wenn das Eingangsmeter ausschlägt, aber nichts zu hören ist.','Zuweisung und Mute prüfen.','Ein Signal kann am Eingang da sein und trotzdem nicht im Master ankommen.'],
+      dca:[`${t.dca}-Gruppen`,`Ein ${t.dca}-Fader bewegt alle zugewiesenen Kanalfader gemeinsam, ohne selbst Audio zu führen.`,'Um z. B. das ganze Schlagzeug mit einem Fader zu regeln.','Kanäle zuweisen, dann den Gruppenfader bewegen.','Die einzelnen Kanalfader bleiben stehen – der Gruppenfader wirkt zusätzlich.']
+    };
+    return tools[key];
+  }
+
+  /* ---------- Übungen ---------- */
+  const TASKS=[
+    {id:'gain',name:'Gesang sauber einpegeln',howto:'gain',help:'Der Gesangskanal ist viel zu heiß eingestellt. Reduziere den Gain, bis keine roten Peaks mehr kommen.',spot:['gainDb'],init:m=>m.setChannel(6,'gainDb',16),
+      evaluate:m=>{const c=m.channels[6];return {ok:c.gainDb<=4&&c.gainDb>=-6,why:'Ziel: Gain zwischen −6 und +4 dB. Es geht um Headroom, nicht um eine einzige richtige Zahl.'};}},
+    {id:'balance',name:'Band und Gesang ausbalancieren',howto:'gain',help:'Der Gesang geht im Mix unter, der Bass ist zu laut. Korrigiere die beiden Kanalfader im Hauptmix.',spot:['faderDb'],init:m=>{m.setChannel(6,'faderDb',-24);m.setChannel(3,'faderDb',-4);},
+      evaluate:m=>({ok:m.channels[6].faderDb>=-8&&m.channels[3].faderDb<=-9,why:'Geprüft wird das Verhältnis: Gesang mindestens −8 dB, Bass höchstens −9 dB. Ob es schön klingt, entscheidest du mit den Ohren.'})},
+    {id:'hpf',name:'Trittschall mit dem Hochpass entfernen',howto:'hpf',help:'Im Gesangsmikrofon rumpelt es. Setze den Hochpass so, dass die Tiefen weg sind, die Stimme aber nicht dünn wird.',spot:['hpf'],init:m=>m.setChannel(6,'hpf',25),
+      evaluate:m=>({ok:m.channels[6].hpf>=90&&m.channels[6].hpf<=170,why:'Für diese Übung ist 90–170 Hz ein sinnvoller Bereich. Bei echten Stimmen hängt es von Sänger und Raum ab.'})},
+    {id:'eq',name:'Dumpfe Stimme präsenter machen',howto:'eq',help:'Die Stimme klingt dumpf. Hebe den Präsenzbereich moderat an.',spot:['eqFreq','eqDb'],init:m=>{m.setChannel(6,'eqFreq',450);m.setChannel(6,'eqDb',-6);},
+      evaluate:m=>{const c=m.channels[6];return {ok:c.eqFreq>=2000&&c.eqFreq<=6000&&c.eqDb>=2&&c.eqDb<=6,why:'Gesucht: 2–6 kHz mit +2 bis +6 dB. Größere Anhebungen fördern Rückkopplungen.'};}},
+    {id:'comp',name:'Pegelspitzen komprimieren',howto:'comp',help:'Einzelne Stellen der Stimme springen heraus. Fang sie mit einem moderaten Kompressor ab.',spot:['compRatio','compThreshold'],init:m=>{m.setChannel(6,'compRatio',1);m.setChannel(6,'compThreshold',-5);},
+      evaluate:m=>{const c=m.channels[6];return {ok:c.compRatio>=2&&c.compRatio<=5&&c.compThreshold<=-15,why:'Threshold unter −15 dB und Ratio zwischen 2:1 und 5:1. Beim Abspielen zeigt GR, ob er arbeitet.'};}},
+    {id:'fx',name:'Hall über Send und Return',howto:'fx',help:'Gib dem Gesang etwas Hall. Der Hall-Return ist zugedreht – du musst ihn auf der richtigen Ebene finden.',spot:['reverb'],init:m=>{m.setChannel(6,'reverb',0);m.fxReturn[0]=0;m.sync();},
+      evaluate:(m,s)=>{const ok=m.channels[6].reverb>=.18&&m.fxReturn[0]>=.1;const bank=P().type==='analog'||s.used.banks.has('fx');return {ok:ok&&bank,why:ok&&!bank?'Die Werte stimmen – aber nutze den Weg über die FX-Return-Ebene, wie am echten Pult.':'Send am Kanal und Return auf der FX-Ebene müssen beide offen sein.'};}},
+    {id:'mon',name:'Monitormix für den Sänger',howto:'sends',help:'Der Sänger hört sich auf Monitor 1 nicht. Gib ihm mehr Stimme auf den Monitor – ohne den Hauptmix zu verändern.',spot:['mon0'],init:m=>{m.setMonitor(6,0,.1,true);},
+      evaluate:(m,s)=>{const c=m.channels[6],ok=c.mon[0]>=.65&&c.monPre[0];return {ok:ok&&s.used.sends,why:ok&&!s.used.sends?`Fast: Nutze den echten Weg am Pult (${sendsWord()}), nicht nur den Regler im Kanal.`:'Monitor 1 braucht mindestens 65 % Gesang, Pre-Fader.'};}},
+    {id:'silent',name:'Kein Ton trotz Eingangspegel',howto:'mute',help:'Das Gesangsmeter schlägt aus, aber im Hauptmix fehlt die Stimme. Finde beide Fehler im Signalweg.',spot:['mute','main'],init:m=>{m.setChannel(6,'mute',true);m.setChannel(6,'main',false);},
+      evaluate:m=>({ok:!m.channels[6].mute&&m.channels[6].main,why:`Der Kanal muss aktiv sein (${T().onKey?'ON leuchtet':'nicht gemutet'}) und auf ${T().main} geroutet.`})},
+    {id:'prepost',name:'Pre- und Post-Fader verstehen',howto:'prepost',help:'Stelle Monitor 1 auf Post-Fader und senke dann den Gesangsfader deutlich. Hör dir an, wie der Monitor mitgeht.',spot:['mon0','faderDb'],init:m=>{m.setMonitor(6,0,.7,true);m.setChannel(6,'faderDb',-6);},
+      evaluate:m=>{const c=m.channels[6];return {ok:!c.monPre[0]&&c.faderDb<=-18&&c.mon[0]>=.4,why:'Post-Fader aktiv und Kanalfader unter −18 dB: Jetzt folgt der Monitor dem Hauptfader.'};}},
+    {id:'dca',name:'Schlagzeug auf eine Gruppe legen',howto:'dca',needsDca:true,help:'Lege Kick, Snare und Hi-Hat auf Gruppe 1 und senke das ganze Schlagzeug damit um mindestens 6 dB.',spot:['dca'],init:m=>{for(let i=0;i<8;i++)for(let j=0;j<DCA_COUNT;j++)if(m.channels[i].dca[j])m.assignDca(i,j,false);m.setDca(0,'db',0);},
+      evaluate:(m,s)=>{const members=[0,1,2].every(i=>m.channels[i].dca[0]),others=[3,4,5,6,7].every(i=>!m.channels[i].dca[0]),low=m.dca[0].db<=-6,bank=s.used.banks.has('dca');return {ok:members&&others&&low&&bank,why:!members||!others?`Genau Kick, Snare und Hi-Hat müssen auf ${T().dca} 1 liegen.`:!low?`Senke den ${T().dca}-1-Fader auf −6 dB oder tiefer.`:!bank?`Nutze dafür die ${T().dca}-Ebene des Pults.`:`Alle drei Drum-Kanäle folgen jetzt dem ${T().dca}-Fader.`};}},
+    {id:'busmaster',name:'Monitor 2 ist viel zu laut',howto:'busmaster',help:'Der Monitor-2-Master steht ganz oben. Finde den Bus-Master auf der richtigen Ebene und senke ihn deutlich.',spot:[],init:m=>{m.monMaster[1]=0;m.sync();},
+      evaluate:(m,s)=>{const ok=m.monMaster[1]<=-15,bank=s.used.banks.has('bus');return {ok:ok&&bank,why:ok&&!bank?'Richtiger Wert – aber übe den Weg über die Bus-Ebene.':'Senke den Master von Monitor 2 auf −15 dB oder tiefer.'};}}
+  ];
+  const tasks=()=>TASKS.filter(t=>!t.needsDca||dcaAvailable());
+  const currentTask=()=>tasks()[state.task]||tasks()[0];
+  function sendsWord(){const p=P();return {pots:'Aux-Regler am Kanal',sof:p.terms.sendKey,mixkey:'Mix-Taste',tab:'Aux-Reiter'}[p.sendsMethod];}
+  function steps(t){return (P().howto[t.howto]||[]);}
+
+  /* ---------- Bausteine ---------- */
+  function say(text){const el=$('#console-notice');if(el)el.textContent=text;}
+  function fmt(key,v){
+    if(['gainDb','faderDb','eqDb','compThreshold','masterDb','monMaster','dcaDb'].some(k=>key.startsWith(k)))return `${Number(v)>0?'+':''}${v} dB`;
+    if(key==='hpf'||key==='eqFreq')return `${v} Hz`;
+    if(key==='compRatio')return `${v}:1`;
+    if(key==='pan')return Number(v)===0?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100);
+    return `${v} %`;
+  }
+  function spot(key,i){const t=currentTask();return state.mode==='guided'&&i===6&&t.spot.includes(key);}
+  function slider(i,key,label,min,max,step,value,extra=''){
+    const id=`vc-${i}-${key}`;
+    return `<label class="vc-control ${spot(key,i)?'vc-spotlight':''}" for="${id}"><span>${esc(label)} <output id="${id}-out">${fmt(key,value)}</output></span><input id="${id}" data-channel="${i}" data-key="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${extra}></label>`;
+  }
+  function vfader(attrs,value,min,max,step,label,out,cls=''){
+    return `<div class="vc-fader ${cls}"><output>${out}</output><input class="vfader" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}" ${attrs}></div>`;
+  }
+  function key(label,attrs,on=false,cls=''){return `<button type="button" class="vc-key ${on?'lit':''} ${cls}" aria-pressed="${on}" ${attrs}>${esc(label)}</button>`;}
+
+  /* ---------- Kanalzüge ---------- */
+  function inputStrip(i){
+    const p=P(),t=p.terms,ch=mix.channels[i],sends=sendsOnFaders(),b=state.target;
+    const value=sends?Math.round(ch.mon[b]*100):ch.faderDb;
+    const muteLit=t.onKey?!ch.mute:ch.mute;
+    const dcas=ch.dca.map((on,j)=>on?`<span class="vc-dca-badge">${t.dca}${j+1}</span>`:'').join('');
+    const analog=p.type==='analog'?`<div class="vc-analog">${slider(i,'gainDb',t.gain,-18,18,1,ch.gainDb)}${slider(i,'hpf',t.hpf,20,300,5,ch.hpf)}${slider(i,'eqDb','EQ',-12,12,.5,ch.eqDb)}${slider(i,'mon0',p.sendTargets[0],0,100,1,Math.round(ch.mon[0]*100))}${slider(i,'mon1',p.sendTargets[1],0,100,1,Math.round(ch.mon[1]*100))}${slider(i,'pan','Pan',-1,1,.05,ch.pan)}</div>`:'';
+    const task=state.mode==='guided'&&i===6;
+    return `<article class="vc-strip ${state.selected===i?'selected':''} ${task?'task-channel':''} ${sends?'glow-sends':'glow-input'}" data-strip="${i}" style="--strip:${p.accent}">
+      <div class="vc-strip-head"><span>CH ${i+1}</span><span class="vc-group">${esc(ch.group)}</span></div>
+      <button type="button" class="vc-scribble" data-select="${i}" title="Kanal ${i+1} auswählen">${esc(ch.name)}</button>
+      <div class="vc-badges">${dcas}${ch.main?'':`<span class="vc-warn-badge">kein ${esc(t.main)}</span>`}</div>
+      ${analog}
+      <div class="vc-strip-keys">
+        ${t.select?key(t.select,`data-select="${i}"`,state.selected===i,'sel'):''}
+        ${key(t.solo,`data-toggle="solo" data-i="${i}"`,ch.solo,'solo')}
+        ${key(t.mute,`data-toggle="mute" data-i="${i}"`,muteLit,t.onKey?'onkey':'mute')}
+      </div>
+      <div class="vc-fader-row"><div class="vc-meter" aria-hidden="true"><span data-meter="${i}"></span></div>
+      ${vfader(`data-fader="${i}"`,value,sends?0:-60,sends?100:6,1,sends?`Send ${ch.name}`:`Fader ${ch.name}`,sends?value+' %':fmt('faderDb',value),sends?'is-send':'')}</div>
+      <label class="vc-file-label">Stem laden<input type="file" data-file="${i}" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aiff"></label>
+    </article>`;
+  }
+  function emptyStrips(bank){
+    const start=bank.start||9,prefix=bank.prefix||'CH';
+    return `<div class="vc-empty-block"><strong>${esc(prefix)} ${start}–${start+7}</strong><span>Auf diesem Pult gibt es hier weitere Kanäle. Im Übungsaufbau sind sie nicht belegt.</span><div class="vc-empty-row">${Array.from({length:8},(_,k)=>`<div class="vc-empty-strip"><span>${start+k}</span></div>`).join('')}</div><small>Tipp: Die belegten Kanäle findest du auf der Ebene „${esc(P().banks[0].label)}“.</small></div>`;
+  }
+  function busStrips(){
+    const p=P();
+    return [0,1].map(b=>`<article class="vc-strip vc-bus glow-bus" style="--strip:${p.accent}"><div class="vc-strip-head"><span>${esc(p.sendTargets[b])}</span><span class="vc-group">Master</span></div><div class="vc-scribble static">Monitor ${b+1}</div>
+      <div class="vc-strip-keys">${key('Abhören',`data-listen="mon${b}"`,mix.output==='mon'+b,'solo')}</div>
+      <div class="vc-fader-row"><div class="vc-meter"><span data-busmeter="${b}"></span></div>${vfader(`data-busmaster="${b}"`,mix.monMaster[b],-30,0,1,`Master Monitor ${b+1}`,fmt('monMaster',mix.monMaster[b]))}</div></article>`).join('')+
+      `<div class="vc-empty-block slim"><strong>Weitere ${esc(p.terms.bus)}-Wege</strong><span>Im Übungsaufbau sind nur zwei Monitorwege belegt.</span></div>`;
+  }
+  function fxStrips(){
+    const p=P(),names=['Hall','Delay'];
+    return [0,1].map(f=>`<article class="vc-strip vc-fx glow-fx" style="--strip:${p.accent}"><div class="vc-strip-head"><span>FX ${f+1}</span><span class="vc-group">Return</span></div><div class="vc-scribble static">${names[f]}-Return</div>
+      <div class="vc-fader-row"><div class="vc-meter"><span></span></div>${vfader(`data-fxreturn="${f}"`,Math.round(mix.fxReturn[f]*100),0,100,1,`${names[f]}-Return`,Math.round(mix.fxReturn[f]*100)+' %')}</div></article>`).join('');
+  }
+  function dcaStrips(){
+    const p=P(),t=p.terms;
+    return mix.dca.map((d,j)=>{const members=mix.channels.map((c,i)=>c.dca[j]?c.name:null).filter(Boolean);const lit=t.onKey?!d.mute:d.mute;
+      return `<article class="vc-strip vc-dcastrip glow-dca" style="--strip:${p.accent}"><div class="vc-strip-head"><span>${t.dca} ${j+1}</span><span class="vc-group">${members.length} Kanäle</span></div><div class="vc-scribble static">${members.length?esc(members.join(', ')):'leer'}</div>
+      <div class="vc-strip-keys">${key(t.mute,`data-dcamute="${j}"`,lit,t.onKey?'onkey':'mute')}</div>
+      <div class="vc-fader-row"><div class="vc-meter"><span></span></div>${vfader(`data-dcafader="${j}"`,d.db,-60,10,1,`${t.dca} ${j+1}`,fmt('dcaDb',d.db))}</div></article>`;}).join('')+
+      `<div class="vc-empty-block slim"><strong>${t.dca} 5 und höher</strong><span>Im Übungsaufbau werden vier Gruppen genutzt.</span></div>`;
+  }
+
+  /* ---------- Bedienoberfläche ---------- */
+  function modeKeys(){
+    const p=P(),t=p.terms;
+    if(p.sendsMethod==='pots')return `<p class="vc-mode-hint">Monitor-Sends: Aux-Regler direkt am Kanal.</p>`;
+    if(p.sendsMethod==='sof'){
+      return `<div class="vc-modekeys" role="group" aria-label="Fader-Modus">${key(t.sendKey,'data-action="sof"',state.sof,'big')}
+        <span class="vc-modekeys-label">${state.sof?`Jetzt den ${esc(t.bus)} wählen:`:`${esc(t.bus)}-Auswahl`}</span>
+        ${p.sendTargets.map((n,b)=>key(`${t.select} ${n}`,`data-target="${b}"`,state.sof&&state.target===b,'target')).join('')}</div>`;
+    }
+    if(p.sendsMethod==='mixkey'){
+      return `<div class="vc-modekeys" role="group" aria-label="Mix-Auswahl"><span class="vc-modekeys-label">Mix-Tasten</span>${key(t.main,'data-target="main"',state.target===null,'target')}${p.sendTargets.map((n,b)=>key(n,`data-target="${b}"`,state.target===b,'target')).join('')}</div>`;
+    }
+    return `<div class="vc-tabs" role="tablist" aria-label="Ansicht">${['MIX',...p.sendTargets].map((n,k)=>`<button type="button" role="tab" class="vc-tab ${(k===0&&state.target===null)||state.target===k-1?'active':''}" data-target="${k===0?'main':k-1}" aria-selected="${(k===0&&state.target===null)||state.target===k-1}">${esc(n)}</button>`).join('')}</div>`;
+  }
+  function surface(){
+    const p=P(),t=p.terms,bank=p.banks.find(b=>b.id===state.bank)||p.banks[0];
+    let strips='';
+    if(bank.kind==='inputs')strips=NAMES.map((_,i)=>inputStrip(i)).join('')+(p.type==='analog'||p.type==='tablet'?'':`<div class="vc-empty-block slim"><strong>${esc(bank.label.replace(/\d+-\d+/,''))} 9–16</strong><span>nicht belegt</span></div>`);
+    else if(bank.kind==='empty')strips=emptyStrips(bank);
+    else if(bank.kind==='buses')strips=busStrips();
+    else if(bank.kind==='fxret')strips=fxStrips();
+    else if(bank.kind==='dca')strips=dcaStrips();
+    const sends=sendsOnFaders();
+    const status=sends?`Die Kanalfader regeln jetzt die Sends zu <b>${esc(p.sendTargets[state.target])}</b> (Monitor ${state.target+1}).`:
+      (p.sendsMethod==='sof'&&state.sof?`${esc(t.sendKey)} ist an – wähle einen ${esc(t.bus)}.`:`Die Kanalfader regeln den Hauptmix (${esc(t.main)}).`);
+    const left=p.banks.filter(b=>b.side!=='right'),right=p.banks.filter(b=>b.side==='right');
+    const bankKeys=list=>list.map(b=>key(b.label,`data-bank="${b.id}"`,state.bank===b.id,'bank')).join('');
+    return `<section class="vc-surface panel surface-${p.type} method-${p.sendsMethod} ${sends?'mode-sends':''}" style="--accent:${p.accent}" aria-label="Bedienoberfläche ${esc(p.maker)} ${esc(p.model)}">
+      <div class="vc-surface-top">
+        <div class="vc-plate"><span class="vc-plate-maker">${esc(p.maker)}</span><span class="vc-plate-model">${esc(p.model)}</span><span class="vc-plate-note">Lernmodell</span></div>
+        <div class="vc-surface-status" role="status">${status}</div>
+      </div>
+      <div class="vc-surface-controls">
+        ${p.banks.length>1?`<div class="vc-banks" role="group" aria-label="Ebenen"><span class="vc-modekeys-label">${p.type==='tablet'?'Ansicht':'Ebenen'}</span>${bankKeys(left)}${right.length?`<span class="vc-bank-sep"></span>${bankKeys(right)}`:''}</div>`:''}
+        ${modeKeys()}
+      </div>
+      <div class="vc-desk">
+        <div class="vc-strips">${strips}</div>
+        <aside class="vc-master-section">
+          <div class="vc-strip vc-main" style="--strip:${p.accent}"><div class="vc-strip-head"><span>${esc(t.main)}</span><span class="vc-group">Master</span></div>
+            <div class="vc-strip-keys">${key('Abhören','data-listen="main"',mix.output==='main','solo')}</div>
+            <div class="vc-fader-row"><div class="vc-meter stereo"><span id="vc-main-meter"></span></div>${vfader('data-master="1"',mix.masterDb,-30,0,1,'Master',fmt('masterDb',mix.masterDb))}</div>
+          </div>
+        </aside>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- Kanal-Detail ---------- */
+  function detail(){
+    const p=P(),t=p.terms,i=state.selected,ch=mix.channels[i];
+    const ctl=[['gainDb',t.gain,-18,18,1],['hpf',t.hpf,20,300,5],['eqFreq','EQ-Frequenz',100,10000,50],['eqDb','EQ-Gain',-12,12,.5],['compThreshold','Comp-Threshold',-40,0,1],['compRatio','Comp-Ratio',1,8,.5],['pan','Pan',-1,1,.05],['reverb','Hall-Send',0,.65,.01],['delay','Delay-Send',0,.65,.01]];
+    const val=(k)=>k==='reverb'||k==='delay'?ch[k]:ch[k];
+    return `<div class="vc-detail-heading"><div><p class="eyebrow">${esc(t.detail)} · CH ${i+1}</p><h2>${esc(ch.name)} <span class="vc-gr" id="vc-gr">GR 0.0 dB</span></h2></div></div>
+      <div class="vc-detail-grid">${ctl.map(([k,l,a,b,s])=>slider(i,k,l,a,b,s,k==='reverb'||k==='delay'?Math.round(val(k)*100)/100:val(k))).join('')}</div>
+      <div class="vc-routing"><h3>Routing & Monitore</h3>
+        <label class="vc-check ${spot('main',i)?'vc-spotlight':''}"><input data-bool="main" type="checkbox" ${ch.main?'checked':''}> Auf ${esc(t.main)} geroutet</label>
+        ${[0,1].map(b=>`<div class="vc-route-row">${slider(i,'mon'+b,p.sendTargets[b],0,100,1,Math.round(ch.mon[b]*100))}<label class="vc-check"><input type="checkbox" data-pre="${b}" ${ch.monPre[b]?'checked':''}> Pre-Fader</label></div>`).join('')}
+        ${dcaAvailable()?`<div class="vc-dca-assign ${spot('dca',i)?'vc-spotlight':''}"><span>${esc(t.dca)}-Zuordnung</span>${Array.from({length:DCA_COUNT},(_,j)=>`<label class="vc-check"><input type="checkbox" data-dcaassign="${j}" ${ch.dca[j]?'checked':''}> ${esc(t.dca)} ${j+1}</label>`).join('')}</div>`:''}
+      </div>
+      <div id="vc-help" class="vc-help" aria-live="polite">Bewege einen Regler – hier steht, was er macht.</div>`;
+  }
+
+  /* ---------- Lernen ---------- */
+  function learning(){
+    const p=P();
+    if(state.mode==='free')return `<p class="eyebrow">Freies Üben</p><h2>Ohne Bewertung ausprobieren</h2><p>Probiere die Ebenen, ${esc(sendsWord())} und die ${esc(p.terms.dca)}-Gruppen aus. Der Ton läuft über einen echten lokalen Audioweg.</p>${pathView()}`;
+    const list=tasks(),t=currentTask(),done=list.filter(x=>complete.has(profileId+':'+x.id)).length,st=steps(t);
+    return `<div class="vc-task-head"><div><span class="chip cyan">Übung ${state.task+1}/${list.length}</span><h2>${esc(t.name)}</h2></div><span class="vc-task-done">${done}/${list.length} am ${esc(p.model)} geschafft</span></div>
+      <p>${esc(t.help)}</p>
+      <div class="vc-progress-dots" aria-hidden="true">${list.map((x,k)=>`<span class="${complete.has(profileId+':'+x.id)?'done':''} ${k===state.task?'current':''}"></span>`).join('')}</div>
+      <div class="vc-task-actions"><button class="button" data-action="evaluate">Lösung prüfen</button><button class="button-outline" data-action="hint">${state.hint>=st.length?'Alle Schritte gezeigt':'Nächster Schritt'}</button><button class="button-outline" data-action="prev-task">Zurück</button><button class="button-outline" data-action="next-task">Weiter</button></div>
+      <div class="vc-howto"><h3>So geht's am ${esc(p.maker==='Analog'?'Analogpult':p.maker+' '+p.model)}</h3>${state.hint?`<ol>${st.slice(0,state.hint).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<p class="muted small">Versuch es erst selbst. Mit „Nächster Schritt“ siehst du den Arbeitsweg am echten Pult.</p>'}</div>
+      <div class="vc-task-feedback" id="vc-task-feedback" aria-live="polite"></div>${pathView()}`;
+  }
+  function pathView(){const t=T(),ch=mix.channels[state.selected];return `<h3 class="vc-path-title">Signalweg · ${esc(ch.name)}</h3><div class="vc-signal-path"><span>Quelle</span><b>→</b><span>${esc(t.gain)}</span><b>→</b><span>${esc(t.hpf)} · EQ · Comp</span><b>→</b><span>Pre-Sends</span><b>→</b><span>Fader${dcaAvailable()&&ch.dca.some(Boolean)?' + '+esc(t.dca):''}</span><b>→</b><span>Post-Sends · FX</span><b>→</b><span class="${ch.main?'':'off'}">${esc(t.main)} ${ch.main?'':'(aus)'}</span></div>`;}
+
+  /* ---------- Seite ---------- */
+  function profilePicker(){
+    const fams=[...new Set(ORDER.map(id=>PROFILES[id].family))];
+    return `<section class="vc-profile panel"><div class="section-head"><div><p class="eyebrow">01 · Mischpult wählen</p><h2>An welchem Pult möchtest du üben?</h2></div><span class="chip">${ORDER.length} Pulte</span></div>
+      <div class="vc-family-grid">${fams.map(f=>`<div class="vc-family"><h3>${esc(f)}</h3><div class="vc-family-cards">${ORDER.filter(id=>PROFILES[id].family===f).map(id=>{const d=PROFILES[id];return `<button type="button" data-profile="${id}" aria-pressed="${profileId===id}" class="vc-profile-card ${profileId===id?'current':''}" style="--accent:${d.accent}"><span class="vc-card-maker">${esc(d.maker)}</span><strong>${esc(d.model)}</strong><small>${esc(d.short)}</small></button>`;}).join('')}</div></div>`).join('')}</div>
+      <div class="vc-profile-info" style="--accent:${P().accent}"><div><h3>${esc(P().maker==='Analog'?'Analoges Pult':P().maker+' '+P().model)} – so denkt dieses Pult</h3><p>${esc(P().concept)}</p><p class="vc-tip"><b>Praxis-Tipp:</b> ${esc(P().tip)}</p></div><dl class="vc-facts">${P().facts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+    </section>`;
+  }
+  function transport(){
+    return `<section class="vc-playback panel"><div class="vc-play-title"><div><p class="eyebrow">02 · Audio</p><h2>Achtkanal-Übungsmix</h2></div><div class="vc-status" id="console-notice" role="status">Erzeuge die Demo oder lade eigene Spuren. Starte mit niedriger Systemlautstärke.</div></div>
+      <div class="vc-play-controls"><button class="button" data-action="demo">Demo erzeugen</button><button class="button" data-action="play">${mix.playing?'Ⅱ Pause':'▶ Play'}</button><button class="button-outline" data-action="stop">■ Stop</button><label class="vc-check"><input type="checkbox" data-action="loop" ${mix.loop?'checked':''}> Loop</label><button class="button-outline" data-action="ab" aria-pressed="${mix.ab}">A/B: ${mix.ab?'Original':'Bearbeitet'}</button><button class="button-outline vc-stop" data-action="emergency">${mix.emergencyMuted?'Ton bewusst freigeben':'Sofort stumm'}</button></div>
+      <div class="vc-transport"><span id="vc-time">0:00 / 0:00</span><input type="range" id="vc-seek" min="0" max="1000" value="0" aria-label="Wiedergabeposition"><span id="vc-master-peak">Peak: −∞ dBFS</span><span id="vc-listen">Abhören: ${esc(mix.output==='main'?T().main:'Monitor '+(Number(mix.output.slice(3))+1))}</span><span id="vc-warning" aria-live="polite"></span></div></section>`;
+  }
+  function render(){
+    const root=$('#console-root');if(!root)return;
+    document.body.dataset.consoleProfile=profileId;
+    const p=P();
+    root.innerHTML=`<section class="vc-hero panel"><div><p class="eyebrow">LiveEQ Academy · Pult-Simulator</p><h1>Sehen. Hören. <span class="accent">Mischen.</span></h1><p class="lead">Zehn echte Pult-Bedienkonzepte mit ihren Ebenen, Tasten und Arbeitswegen – und ein echter lokaler Audioweg. Unabhängige Lernsimulation, keine Hersteller-Software.</p></div><div class="vc-modes"><button data-mode="guided" class="${state.mode==='guided'?'chosen':''}">Geführte Übungen</button><button data-mode="free" class="${state.mode==='free'?'chosen':''}">Freies Üben</button></div></section>
+      ${profilePicker()}${transport()}${surface()}
+      <div class="vc-lower"><section class="vc-detail panel" id="vc-selected">${detail()}</section><section class="vc-learning panel">${learning()}</section></div>
+      <section class="vc-scene panel"><div><p class="eyebrow">Szenen</p><h2>Deinen Mix speichern</h2><p class="small muted">Speichert Pult, Regler, Routing und ${esc(p.terms.dca)}-Gruppen im Browser. Audiodateien werden nicht gespeichert.</p></div><div class="vc-scene-controls"><input type="text" maxlength="60" id="vc-scene-name" placeholder="z. B. Gottesdienst Soundcheck" aria-label="Szenenname"><button data-action="save-scene" class="button">Szene speichern</button><select id="vc-scenes" aria-label="Gespeicherte Szenen"><option value="">Gespeicherte Szene wählen</option>${scenes.map((s,k)=>`<option value="${k}">${esc(s.name)}</option>`).join('')}</select><button class="button-outline" data-action="load-scene">Laden</button><button class="button-outline" data-action="delete-scene">Löschen</button><button class="button-outline" data-action="reset">Zurücksetzen</button><button class="button-outline" data-action="export">JSON-Export</button><label class="vc-import">JSON-Import<input id="vc-import" type="file" accept="application/json,.json"></label></div></section>
+      <section class="notice">Unabhängige Lernsimulation. Behringer, Midas, Yamaha, Allen & Heath und Soundcraft sind Marken ihrer Inhaber; dieses Projekt steht in keiner Verbindung zu ihnen. Bedienwege sind vereinfacht nachgebildet, Kennzahlen stammen aus öffentlichen Datenblättern. Der Ausgang ist durch Kompressor und Begrenzer auf ca. −1 dBFS abgesichert, das ersetzt aber <strong>keinen Gehörschutz</strong> – Lautstärke am Gerät niedrig halten.</section>`;
+    bind();
+  }
+
+  /* ---------- Aktionen ---------- */
+  function chooseTask(k){const list=tasks();state.task=(k+list.length)%list.length;state.hint=0;state.selected=6;state.used={sends:false,banks:new Set([state.bank])};mix.reset();currentTask().init(mix);render();}
+  function setProfile(id){profileId=id;store(PROFILE_KEY,id);state.sof=false;state.target=null;state.bank=P().banks[0].id;if(state.mode==='guided')chooseTask(Math.min(state.task,tasks().length-1));else render();}
+  function help(k){const t=tool(k);if(!t)return;const e=$('#vc-help');if(e)e.innerHTML=`<strong>${esc(t[0])}</strong><p>${esc(t[1])}</p><p><b>Wann?</b> ${esc(t[2])}</p><p><b>Wie?</b> ${esc(t[3])}</p><p><b>Achtung:</b> ${esc(t[4])}</p>`;}
+  function setOut(el,text){const o=el.parentElement.querySelector('output');if(o)o.textContent=text;}
+  function changeChannel(i,k,v){
+    if(k.startsWith('mon')){mix.setMonitor(i,Number(k.slice(-1)),Number(v)/100);state.used.sends=state.used.sends||P().sendsMethod==='pots';}
+    else mix.setChannel(i,k,v);
+    const o=$(`#vc-${i}-${k}-out`);if(o)o.textContent=fmt(k,v);help(k);
+  }
+  function bind(){
+    $$('[data-profile]').forEach(b=>b.onclick=()=>setProfile(b.dataset.profile));
+    $$('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;if(state.mode==='guided')chooseTask(state.task);else render();});
+    $$('[data-bank]').forEach(b=>b.onclick=()=>{state.bank=b.dataset.bank;state.used.banks.add(state.bank);render();});
+    $$('[data-select]').forEach(b=>b.onclick=()=>{state.selected=Number(b.dataset.select);render();});
+    $$('[data-toggle]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.i),k=b.dataset.toggle;mix.setChannel(i,k,!mix.channels[i][k]);help(k==='mute'?'mute':'');render();});
+    $$('[data-listen]').forEach(b=>b.onclick=()=>{mix.setListen(b.dataset.listen);render();});
+    $$('[data-target]').forEach(b=>b.onclick=()=>{const v=b.dataset.target;if(P().sendsMethod==='sof'&&!state.sof){say(`Erst ${T().sendKey} drücken, dann den ${T().bus} wählen.`);return;}state.target=v==='main'?null:Number(v);if(state.target!==null&&state.bank!=='in'){state.bank='in';}render();});
+    $$('[data-channel][data-key]').forEach(el=>{el.addEventListener('input',()=>changeChannel(Number(el.dataset.channel),el.dataset.key,el.value));el.addEventListener('focus',()=>help(el.dataset.key));});
+    $$('[data-fader]').forEach(el=>el.addEventListener('input',()=>{const i=Number(el.dataset.fader),v=Number(el.value);if(sendsOnFaders()){mix.setMonitor(i,state.target,v/100);state.used.sends=true;setOut(el,v+' %');help('mon'+state.target);}else{mix.setChannel(i,'faderDb',v);setOut(el,fmt('faderDb',v));help('faderDb');}}));
+    $$('[data-busmaster]').forEach(el=>el.addEventListener('input',()=>{mix.monMaster[Number(el.dataset.busmaster)]=Number(el.value);mix.sync();setOut(el,fmt('monMaster',el.value));}));
+    $$('[data-fxreturn]').forEach(el=>el.addEventListener('input',()=>{mix.fxReturn[Number(el.dataset.fxreturn)]=Number(el.value)/100;mix.sync();setOut(el,el.value+' %');help('reverb');}));
+    $$('[data-dcafader]').forEach(el=>el.addEventListener('input',()=>{mix.setDca(Number(el.dataset.dcafader),'db',Number(el.value));setOut(el,fmt('dcaDb',el.value));help('dca');}));
+    $$('[data-dcamute]').forEach(b=>b.onclick=()=>{const j=Number(b.dataset.dcamute);mix.setDca(j,'mute',!mix.dca[j].mute);render();});
+    $$('[data-master]').forEach(el=>el.addEventListener('input',()=>{mix.masterDb=Number(el.value);mix.sync();setOut(el,fmt('masterDb',el.value));}));
+    $$('[data-dcaassign]').forEach(el=>el.onchange=()=>{mix.assignDca(state.selected,Number(el.dataset.dcaassign),el.checked);help('dca');});
+    $$('[data-file]').forEach(el=>el.addEventListener('change',async()=>{const i=Number(el.dataset.file),file=el.files[0];if(!file)return;try{say('Dekodiere '+file.name+' …');await mix.loadFile(i,file);render();say('Spur geladen. Stems sollten zum gleichen Zeitpunkt beginnen.');}catch(e){say(e.message);}finally{el.value='';}}));
+    $$('[data-pre]').forEach(el=>el.onchange=()=>{const b=Number(el.dataset.pre);mix.setMonitor(state.selected,b,mix.channels[state.selected].mon[b],el.checked);say(`Monitor ${b+1}: ${el.checked?'Pre-Fader – unabhängig vom Kanalfader.':'Post-Fader – folgt dem Kanalfader.'}`);});
+    $$('[data-bool]').forEach(el=>el.onchange=()=>{mix.setChannel(state.selected,el.dataset.bool,el.checked);help('main');render();});
+    $$('[data-action]').forEach(b=>{const a=b.dataset.action;const run=async()=>{try{await action(a,b);}catch(e){say(e.message);}};if(b.type==='checkbox')b.onchange=run;else b.onclick=run;});
+    const imp=$('#vc-import');if(imp)imp.onchange=importScene;
+    const seek=$('#vc-seek');if(seek)seek.onchange=async e=>{try{await mix.seek(mix.duration()*Number(e.target.value)/1000);}catch(err){say(err.message);}};
+  }
+  async function action(a,b){
+    switch(a){
+      case 'demo':say('Erzeuge acht eigene Übungsspuren …');await mix.setDemo();if(state.mode==='guided')currentTask().init(mix);render();say('Demo bereit. Klicke auf Play.');break;
+      case 'play':if(mix.playing)mix.pause();else await mix.play();b.textContent=mix.playing?'Ⅱ Pause':'▶ Play';break;
+      case 'stop':mix.stop();{const p=$('[data-action="play"]');if(p)p.textContent='▶ Play';}break;
+      case 'loop':await mix.setLoop(b.checked);break;
+      case 'ab':if(mix.output!=='main'){say(`A/B vergleicht nur den Hauptmix. Hör zuerst ${T().main} ab.`);break;}mix.setAB(!mix.ab);b.textContent='A/B: '+(mix.ab?'Original':'Bearbeitet');b.setAttribute('aria-pressed',String(mix.ab));break;
+      case 'emergency':mix.setEmergency(!mix.emergencyMuted);b.textContent=mix.emergencyMuted?'Ton bewusst freigeben':'Sofort stumm';say(mix.emergencyMuted?'Ausgang stummgeschaltet.':'Ausgang mit vorsichtigem Pegel freigegeben.');break;
+      case 'sof':state.sof=!state.sof;if(!state.sof)state.target=null;else{state.bank='in';say(`${T().sendKey} an. Wähle jetzt den ${T().bus} des Monitors.`);}render();break;
+      case 'hint':state.hint=Math.min(state.hint+1,steps(currentTask()).length);render();break;
+      case 'evaluate':{const t=currentTask(),r=t.evaluate(mix,state),fb=$('#vc-task-feedback');if(r.ok){complete.add(profileId+':'+t.id);store(PROGRESS_KEY,[...complete]);}
+        fb.innerHTML=`<strong>${r.ok?'✓ Geschafft':'Noch nicht ganz'}</strong><p>${esc(r.why)}</p>`;fb.className='vc-task-feedback '+(r.ok?'ok':'no');
+        if(r.ok){const dots=$$('.vc-progress-dots span');if(dots[state.task])dots[state.task].classList.add('done');const d=$('.vc-task-done');if(d)d.textContent=`${tasks().filter(x=>complete.has(profileId+':'+x.id)).length}/${tasks().length} am ${P().model} geschafft`;}break;}
+      case 'next-task':chooseTask(state.task+1);break;
+      case 'prev-task':chooseTask(state.task-1);break;
+      case 'save-scene':saveScene();break;
+      case 'load-scene':{const k=Number($('#vc-scenes').value);if(!$('#vc-scenes').value||!scenes[k])throw Error('Bitte eine Szene auswählen.');mix.restore(scenes[k].data);if(PROFILES[scenes[k].profile]){profileId=scenes[k].profile;store(PROFILE_KEY,profileId);state.bank=P().banks[0].id;}render();say('Szene geladen. Audiospuren gehören nicht zur Szene.');break;}
+      case 'delete-scene':{const k=Number($('#vc-scenes').value);if(!$('#vc-scenes').value||!scenes[k])throw Error('Bitte eine Szene auswählen.');if(!confirm('Szene wirklich löschen?'))return;scenes.splice(k,1);store(SCENE_KEY,scenes);render();break;}
+      case 'reset':mix.reset();render();say('Auf sichere Standardwerte zurückgesetzt.');break;
+      case 'export':downloadScene();break;
+    }
+  }
+  function saveScene(){const name=$('#vc-scene-name').value.trim();if(!name){say('Bitte zuerst einen Szenennamen eingeben.');return;}const entry={name:name.slice(0,60),profile:profileId,data:mix.scene()};const k=scenes.findIndex(s=>s.name===entry.name);if(k>=0)scenes[k]=entry;else if(scenes.length<20)scenes.push(entry);else throw Error('Maximal 20 Szenen.');store(SCENE_KEY,scenes);render();say(`Szene „${entry.name}“ gespeichert.`);}
+  function downloadScene(){const name=$('#vc-scene-name').value.trim()||'LiveEQ-Szene',payload={version:1,name,profile:profileId,data:mix.scene()},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LiveEQ-Szene.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  async function importScene(e){const file=e.target.files[0];if(!file)return;try{if(file.size>220000)throw Error('JSON-Datei zu groß.');const parsed=JSON.parse(await file.text());if(!parsed||parsed.version!==1||typeof parsed.name!=='string'||!parsed.data||!Array.isArray(parsed.data.channels)||parsed.data.channels.length!==8)throw Error('Keine gültige LiveEQ-Szene.');if(scenes.length>=20)throw Error('Bitte zuerst Szenen löschen (maximal 20).');const prof=LEGACY[parsed.profile]||parsed.profile;scenes.push({name:parsed.name.slice(0,60),profile:PROFILES[prof]?prof:'analog',data:parsed.data});store(SCENE_KEY,scenes);render();say('Szene importiert.');}catch(err){say('Importfehler: '+err.message);}finally{e.target.value='';}}
+
+  /* ---------- Anzeige-Schleife ---------- */
+  function time(s){const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+  function refresh(){
+    const te=$('#vc-time');if(te){te.textContent=time(mix.position)+' / '+time(mix.duration());const sl=$('#vc-seek');if(sl&&document.activeElement!==sl)sl.value=mix.duration()?Math.floor(1000*mix.position/mix.duration()):0;}
+    if(mix.playing&&mix.graph){
+      const info=mix.peakInfo();
+      for(let i=0;i<8;i++){const el=$(`[data-meter="${i}"]`);if(el){el.style.height=clamp(info.inputs[i]*100,0,100)+'%';el.classList.toggle('clip',info.inputs[i]>=.98);}}
+      for(let b=0;b<2;b++){const el=$(`[data-busmeter="${b}"]`);if(el)el.style.height=clamp(info.mon[b]*100,0,100)+'%';}
+      const mm=$('#vc-main-meter');if(mm)mm.style.height=clamp(info.program*100,0,100)+'%';
+      const gr=$('#vc-gr');if(gr)gr.textContent='GR '+info.gr[state.selected].toFixed(1)+' dB';
+      const pk=$('#vc-master-peak');if(pk)pk.textContent='Peak: '+(info.program>0?(20*Math.log10(info.program)).toFixed(1)+' dBFS':'−∞ dBFS');
+      const w=$('#vc-warning');if(w)w.textContent=info.clip?'⚠️ Hoher Pegel!':'';
+      if(mix.ab&&performance.now()-lastMatch>180){mix.autoMatch();lastMatch=performance.now();}
+    }
+    frame=requestAnimationFrame(refresh);
+  }
+  function launch(){
+    if(!$('#console-root'))return;
+    mix.onended=()=>{const b=$('[data-action="play"]');if(b)b.textContent='▶ Play';};
+    state.bank=P().banks[0].id;
+    chooseTask(0);refresh();
+    window.addEventListener('beforeunload',()=>{cancelAnimationFrame(frame);mix.stop();});
+  }
+  document.addEventListener('DOMContentLoaded',launch);
+  window.LiveEQVisualConsole={mix,PROFILES,TASKS,state,setProfile};
 })();

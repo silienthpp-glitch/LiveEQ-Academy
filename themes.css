@@ -1,0 +1,119 @@
+/* LiveEQ Academy – drei Designs: Modern (studio), Pult (hardware), Tablet (tablet).
+   Wird nach style.css/console.css geladen und überschreibt nur Farben, Formen und Größen. */
+
+/* ---------- Design-Umschalter in der Navigation ---------- */
+.theme-switch{display:flex;gap:2px;padding:3px;border-radius:11px;border:1px solid var(--line);background:#0005;margin-left:6px}
+.theme-switch button{border:0;background:transparent;color:var(--muted);font-size:.74rem;font-weight:800;padding:6px 9px;border-radius:8px;min-height:0}
+.theme-switch button[aria-pressed=true]{background:var(--cyan);color:#06222a}
+.theme-switch-label{font-size:.66rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-left:6px}
+
+/* ---------- Fader-Optik (alle Designs) ---------- */
+.vfader{-webkit-appearance:none;appearance:none;background:transparent}
+.vfader::-webkit-slider-runnable-track{width:6px;border-radius:3px;background:linear-gradient(90deg,#05080d,#1d2636);box-shadow:inset 0 0 0 1px #ffffff14}
+.vfader::-moz-range-track{width:6px;border-radius:3px;background:#0b111b}
+.vfader::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:18px;border-radius:5px;margin-left:-12px;background:linear-gradient(180deg,#e9eef7,#9aa6b8);border:1px solid #0008;box-shadow:0 3px 6px #0009,inset 0 -2px 0 #0003}
+.vfader::-moz-range-thumb{width:30px;height:18px;border-radius:5px;background:linear-gradient(180deg,#e9eef7,#9aa6b8);border:1px solid #0008}
+.glow-sends .vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#ffe0a8,#e5a13e)}
+.glow-sends .vfader::-moz-range-thumb{background:linear-gradient(180deg,#ffe0a8,#e5a13e)}
+.vc-dcastrip .vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#bcd2ff,#5f86d6)}
+.vc-main .vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#ffb3b3,#d65151)}
+.vc-main .vfader::-moz-range-thumb{background:linear-gradient(180deg,#ffb3b3,#d65151)}
+
+/* =========================================================
+   PULT – Hardware-Look: gebürstetes Metall, Gummitasten, LEDs
+   ========================================================= */
+[data-theme=hardware]{--bg:#0e0f11;--panel:#1d1f23;--panel2:#25282d;--line:#3a3e45;--white:#eceef1;--muted:#9da3ad;--cyan:#ffb347;--purple:#ff9a3c;--green:#78e08f;--r:8px}
+[data-theme=hardware] body{background:repeating-linear-gradient(90deg,#ffffff03 0 1px,transparent 1px 3px),radial-gradient(ellipse 90% 60% at 50% -20%,#2a2620 0,transparent 70%),#0e0f11;font-family:"Helvetica Neue",Arial,ui-sans-serif,system-ui,sans-serif}
+[data-theme=hardware] .topbar{background:linear-gradient(180deg,#2b2e33,#1a1c1f);border-bottom:2px solid #000}
+[data-theme=hardware] .brand-mark{background:linear-gradient(145deg,#ff9a3c,#c0561c);border-radius:6px;box-shadow:inset 0 1px 0 #fff4}
+[data-theme=hardware] .brand-highlight,[data-theme=hardware] .eyebrow{color:#ffb347}
+[data-theme=hardware] .eyebrow{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.2em}
+[data-theme=hardware] .accent{background:linear-gradient(110deg,#ffcf8a,#ff8a3c);background-clip:text;color:transparent}
+[data-theme=hardware] .panel{background:repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 2px),linear-gradient(180deg,#26292e,#1b1d21);border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff14,0 6px 18px #0008}
+[data-theme=hardware] .button{background:linear-gradient(180deg,#ffae55,#e0762a);color:#1d0f00;border:1px solid #000;border-radius:6px;box-shadow:inset 0 1px 0 #fff6,0 2px 0 #000}
+[data-theme=hardware] .button:hover{background:#ff9a3c}
+[data-theme=hardware] .button-outline{background:linear-gradient(180deg,#34383e,#25282c);border:1px solid #000;border-radius:6px;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #000}
+[data-theme=hardware] .nav-links a:hover,[data-theme=hardware] .nav-links a[aria-current]{background:#3a3e45;color:#ffcf8a}
+[data-theme=hardware] .chip,[data-theme=hardware] .tag{background:#33373d;color:#ffcf8a;border-radius:4px}
+[data-theme=hardware] .chip.cyan{background:#3b2c18;color:#ffcf8a}
+[data-theme=hardware] .theme-switch button[aria-pressed=true]{background:#ff9a3c;color:#1d0f00}
+[data-theme=hardware] #console-root{--desk:#17181b;--desk-line:#000;--strip-bg:linear-gradient(180deg,#2a2d32,#1f2125);--strip-line:#000;--key:linear-gradient(180deg,#3a3e45,#2a2d32);--key-line:#000;--key-text:#d8dbe0;--lit:#ffb347;--lit-text:#1d0f00;--scribble:#0b120d;--meter-bg:#050605;--fader-h:200px}
+[data-theme=hardware] .vc-surface{background:repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 2px),linear-gradient(180deg,#232529,#151618)!important;box-shadow:inset 0 2px 0 #ffffff12,0 10px 30px #000a!important}
+[data-theme=hardware] .vc-strip{box-shadow:inset 0 1px 0 #ffffff14,0 2px 4px #0008;border-radius:4px}
+[data-theme=hardware] .vc-key{border-radius:4px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 0 #000;font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=hardware] .vc-key:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #ffffff1c}
+[data-theme=hardware] .vc-scribble{font-family:ui-monospace,Menlo,Consolas,monospace;color:#cfe9ff;background:linear-gradient(180deg,#0f1a25,#09111a);border-radius:3px;border-top:4px solid var(--strip);text-shadow:0 0 6px #7fc6ff66}
+[data-theme=hardware] .vc-meter{border-radius:2px;background:repeating-linear-gradient(0deg,#050605 0 3px,#000 3px 4px)}
+[data-theme=hardware] .vc-meter span{background:repeating-linear-gradient(0deg,transparent 0 3px,#000 3px 4px),linear-gradient(0deg,#35d46a 0%,#35d46a 62%,#ffd23f 80%,#ff3b3b 100%);box-shadow:0 0 8px #35d46a66}
+[data-theme=hardware] .vc-plate{background:linear-gradient(180deg,#0d0e10,#1b1d20);border:1px solid #000;box-shadow:inset 0 1px 3px #000}
+[data-theme=hardware] .vc-plate-model{font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffb347;text-shadow:0 0 10px #ff9a3c88}
+[data-theme=hardware] .vc-surface-status{font-family:ui-monospace,Menlo,Consolas,monospace;background:#071009;color:#8ff0a4;border:1px solid #000;box-shadow:inset 0 1px 4px #000}
+[data-theme=hardware] .vc-fader output{font-family:ui-monospace,Menlo,Consolas,monospace;background:#071009;color:#8ff0a4}
+[data-theme=hardware] .vfader::-webkit-slider-runnable-track{width:4px;background:#000;box-shadow:0 0 0 1px #3a3e45}
+[data-theme=hardware] [data-console-profile=si] .vfader::-webkit-slider-runnable-track{width:5px}
+[data-theme=hardware] .vfader::-webkit-slider-thumb{width:34px;height:22px;margin-left:-15px;border-radius:3px;background:repeating-linear-gradient(0deg,#1a1a1a 0 2px,#3c3c3c 2px 4px);border:1px solid #000;box-shadow:0 4px 6px #000c,inset 0 1px 0 #ffffff30}
+[data-theme=hardware] .vfader::-moz-range-thumb{width:34px;height:22px;border-radius:3px;background:repeating-linear-gradient(0deg,#1a1a1a 0 2px,#3c3c3c 2px 4px);border:1px solid #000}
+[data-theme=hardware] .vc-main .vfader::-webkit-slider-thumb{background:repeating-linear-gradient(0deg,#6e1010 0 2px,#c22a2a 2px 4px)}
+[data-theme=hardware] .glow-sends .vfader::-webkit-slider-thumb{background:repeating-linear-gradient(0deg,#6e4a10 0 2px,#e0a13a 2px 4px)}
+[data-theme=hardware] .vc-dcastrip .vfader::-webkit-slider-thumb{background:repeating-linear-gradient(0deg,#102a6e 0 2px,#3a6fe0 2px 4px)}
+[data-theme=hardware] .hero-vis{background:repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 2px),linear-gradient(180deg,#26292e,#1b1d21);border:1px solid #000;border-radius:8px}
+[data-theme=hardware] .hero-vis:before{background:#ff9a3c22}
+[data-theme=hardware] .mini-chart,[data-theme=hardware] .graph{background-color:#071009;border-color:#000}
+[data-theme=hardware] .vc-control{background:#111214;border-color:#000;box-shadow:inset 0 1px 3px #000}
+[data-theme=hardware] .vc-profile-card{border-radius:4px;background:linear-gradient(180deg,#2c2f34,#202226);border-color:#000;box-shadow:inset 0 1px 0 #ffffff14,0 2px 0 #000}
+[data-theme=hardware] .vc-modes button.chosen{background:#ff9a3c;color:#1d0f00}
+[data-theme=hardware] .vc-status{background:#071009;border-color:#000;color:#8ff0a4;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* =========================================================
+   TABLET – große Touch-Flächen, flache Kacheln, viel Luft
+   ========================================================= */
+[data-theme=tablet]{--bg:#0f1220;--panel:#1a1e30;--line:#2c3350;--white:#f4f6ff;--muted:#aab2d0;--cyan:#4fd1ff;--purple:#8b7bff;--r:24px}
+html[data-theme=tablet]{font-size:17.5px}
+[data-theme=tablet] body{background:linear-gradient(180deg,#141830,#0c0f1c 60%)}
+[data-theme=tablet] .topbar{background:#141830f2}
+[data-theme=tablet] .nav-inner{min-height:84px}
+[data-theme=tablet] .nav-links a{padding:13px 14px;border-radius:14px;font-size:.95rem}
+[data-theme=tablet] .panel{background:#1a1e30;border:0;border-radius:24px;box-shadow:0 8px 30px #0006;padding:28px}
+[data-theme=tablet] .button,[data-theme=tablet] .button-outline{min-height:52px;padding:14px 22px;border-radius:16px;font-size:1rem}
+[data-theme=tablet] .button{background:linear-gradient(110deg,#4fd1ff,#8b7bff);color:#081022}
+[data-theme=tablet] .button-outline{background:#252a44;border:0}
+[data-theme=tablet] .theme-switch button{padding:9px 12px;font-size:.8rem;border-radius:10px}
+[data-theme=tablet] #console-root{--desk:#12162a;--desk-line:#2c3350;--strip-bg:#1d2238;--strip-line:transparent;--key:#2a3050;--key-line:transparent;--key-text:#e7ebff;--lit:#4fd1ff;--lit-text:#06202b;--scribble:#252b47;--fader-h:240px;--strip-w:140px}
+[data-theme=tablet] #console-root button{min-height:48px}
+[data-theme=tablet] .vc-strip{border-radius:20px;padding:12px;gap:10px}
+[data-theme=tablet] .vc-key{border-radius:12px;font-size:.78rem;padding:10px 14px}
+[data-theme=tablet] .vc-strip-keys .vc-key{min-height:44px;font-size:.7rem}
+[data-theme=tablet] .vc-scribble{border-radius:12px;font-size:.95rem;min-height:44px;border-top:0;border-left:6px solid var(--strip)}
+[data-theme=tablet] .vc-meter{width:12px;border-radius:6px}
+[data-theme=tablet] .vfader{width:52px}
+[data-theme=tablet] .vfader::-webkit-slider-runnable-track{width:12px;border-radius:6px;background:#0c0f1c}
+[data-theme=tablet] .vc-strip-keys{gap:3px}
+[data-theme=tablet] .vc-strip-keys .vc-key{padding:8px 1px;font-size:.62rem}
+[data-theme=tablet] .vc-scribble{height:54px}
+[data-theme=tablet] .theme-switch-label{display:none}
+[data-theme=tablet] .nav-inner{gap:14px}
+[data-theme=tablet] .nav-links a{padding:11px 9px;font-size:.86rem}
+[data-theme=tablet] .hero-vis{background:#1a1e30;border:0;border-radius:28px}
+[data-theme=tablet] .vfader::-webkit-slider-thumb{width:46px;height:46px;margin-left:-17px;border-radius:50%;background:#f4f6ff;border:4px solid var(--accent);box-shadow:0 4px 14px #000a}
+[data-theme=tablet] .vfader::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:#f4f6ff;border:4px solid var(--accent)}
+[data-theme=tablet] .glow-sends .vfader::-webkit-slider-thumb{border-color:var(--amber)}
+[data-theme=tablet] .vc-main .vfader::-webkit-slider-thumb{border-color:#ff6b81}
+[data-theme=tablet] .vc-control{padding:12px 14px;border-radius:16px;border:0;background:#232843}
+[data-theme=tablet] .vc-control input[type=range]{height:30px}
+[data-theme=tablet] .vc-profile-card{border-radius:18px;padding:16px 18px 16px 22px;border:0;background:#232843}
+[data-theme=tablet] .vc-profile-info,[data-theme=tablet] .vc-howto,[data-theme=tablet] .vc-help{border-radius:18px}
+[data-theme=tablet] .vc-tabs{border-radius:16px}
+[data-theme=tablet] .vc-tab{padding:12px 24px;border-radius:12px;font-size:.95rem}
+[data-theme=tablet] .vc-file-label{padding:10px;border-radius:12px}
+[data-theme=tablet] .vc-plate,[data-theme=tablet] .vc-surface-status{border-radius:14px}
+[data-theme=tablet] input[type=checkbox]{width:24px!important;height:24px!important}
+[data-theme=tablet] .quiz-answers button,[data-theme=tablet] .pill-button{min-height:52px;border-radius:14px}
+
+@media (max-width:1180px){.theme-switch-label{display:none}}
+
+/* Soundcraft FaderGlow behält in allen Designs seine Farbe */
+html [data-console-profile=si] .glow-dca .vfader::-webkit-slider-runnable-track{background:#4d8dff!important}
+html [data-console-profile=si] .glow-sends .vfader::-webkit-slider-runnable-track{background:#ffb347!important}
+html [data-console-profile=si] .glow-bus .vfader::-webkit-slider-runnable-track{background:#47d16c!important}
+html [data-console-profile=si] .glow-fx .vfader::-webkit-slider-runnable-track{background:#c58bff!important}
+html [data-console-profile=si] .glow-input .vfader::-webkit-slider-runnable-track{background:#dfe7f2!important}

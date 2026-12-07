@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ['index.html','lessons.html','eq-lab.html','ear-training.html','mixer.html','mixer-console.html','progress.html','resources.html']
-SCRIPTS = ['script.js','audio-engine.js','navbar.js','footer.js','session-store.js','console-engine.js','console-app.js']
+SCRIPTS = ['script.js','audio-engine.js','navbar.js','footer.js','theme.js','session-store.js','console-engine.js','console-profiles.js','console-app.js']
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):
